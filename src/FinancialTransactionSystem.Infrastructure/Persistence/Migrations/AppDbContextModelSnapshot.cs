@@ -93,7 +93,8 @@ namespace FinancialTransactionSystem.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Customers_Email");
 
                     b.ToTable("Customers", (string)null);
                 });
@@ -205,7 +206,10 @@ namespace FinancialTransactionSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserName")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Users_Role", "\"Role\" IN ('Operator', 'Viewer')");
+                        });
                 });
 
             modelBuilder.Entity("FinancialTransactionSystem.Domain.Entities.Account", b =>
