@@ -123,4 +123,18 @@ public class AccountTests
         Assert.Equal(DomainErrorCodes.AccountInactive, debitException.Code);
         Assert.Equal(90m, account.Balance);
     }
+
+    [Fact]
+    public void EnsureCanDebitAndCredit_CheckRulesWithoutChangingBalance()
+    {
+        var account = NewAccount();
+        account.Credit(50m);
+
+        account.EnsureCanDebit(50m);
+        account.EnsureCanCredit(10m);
+        var exception = Assert.Throws<DomainException>(() => account.EnsureCanDebit(50.01m));
+
+        Assert.Equal(DomainErrorCodes.InsufficientBalance, exception.Code);
+        Assert.Equal(50m, account.Balance);
+    }
 }

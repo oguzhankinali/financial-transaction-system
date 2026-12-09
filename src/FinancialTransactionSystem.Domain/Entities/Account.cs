@@ -31,6 +31,18 @@ public class Account
 
     public void Credit(decimal amount)
     {
+        EnsureCanCredit(amount);
+        Balance += amount;
+    }
+
+    public void Debit(decimal amount)
+    {
+        EnsureCanDebit(amount);
+        Balance -= amount;
+    }
+
+    public void EnsureCanCredit(decimal amount)
+    {
         EnsureActive();
         MoneyRules.EnsureValidAmount(amount);
 
@@ -38,11 +50,9 @@ public class Account
         {
             throw new DomainException(DomainErrorCodes.BalanceLimitExceeded);
         }
-
-        Balance += amount;
     }
 
-    public void Debit(decimal amount)
+    public void EnsureCanDebit(decimal amount)
     {
         EnsureActive();
         MoneyRules.EnsureValidAmount(amount);
@@ -51,8 +61,6 @@ public class Account
         {
             throw new DomainException(DomainErrorCodes.InsufficientBalance);
         }
-
-        Balance -= amount;
     }
 
     public void Activate()
