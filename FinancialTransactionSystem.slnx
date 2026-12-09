@@ -5,4 +5,8 @@
     <Project Path="src/FinancialTransactionSystem.Domain/FinancialTransactionSystem.Domain.csproj" />
     <Project Path="src/FinancialTransactionSystem.Infrastructure/FinancialTransactionSystem.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IntegrationTests/FinancialTransactionSystem.IntegrationTests.csproj" />
+    <Project Path="tests/UnitTests/FinancialTransactionSystem.UnitTests.csproj" />
+  </Folder>
 </Solution>
