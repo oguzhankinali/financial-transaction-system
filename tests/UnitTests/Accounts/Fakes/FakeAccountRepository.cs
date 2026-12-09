@@ -13,6 +13,8 @@ public class FakeAccountRepository : IAccountRepository
 
     public Exception? LockException { get; set; }
 
+    public List<long> LockedIds { get; } = new();
+
     public void Add(Account account)
     {
         typeof(Account).GetProperty(nameof(Account.Id))!.SetValue(account, _nextId++);
@@ -31,6 +33,7 @@ public class FakeAccountRepository : IAccountRepository
             throw LockException;
         }
 
+        LockedIds.Add(id);
         return Task.FromResult(Accounts.FirstOrDefault(a => a.Id == id));
     }
 

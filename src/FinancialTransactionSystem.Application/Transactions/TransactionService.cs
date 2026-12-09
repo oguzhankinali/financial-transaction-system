@@ -17,7 +17,8 @@ public class TransactionService : ITransactionService
     private readonly IAccountRepository _accounts;
     private readonly ITransactionRepository _transactions;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IValidator<MoneyCommand> _validator;
+    private readonly IValidator<MoneyCommand> _moneyValidator;
+    private readonly IValidator<TransferCommand> _transferValidator;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TransactionService> _logger;
 
@@ -25,34 +26,24 @@ public class TransactionService : ITransactionService
         IAccountRepository accounts,
         ITransactionRepository transactions,
         IUnitOfWork unitOfWork,
-        IValidator<MoneyCommand> validator,
+        IValidator<MoneyCommand> moneyValidator,
+        IValidator<TransferCommand> transferValidator,
         TimeProvider timeProvider,
         ILogger<TransactionService> logger)
     {
         _accounts = accounts;
         _transactions = transactions;
         _unitOfWork = unitOfWork;
-        _validator = validator;
+        _moneyValidator = moneyValidator;
+        _transferValidator = transferValidator;
         _timeProvider = timeProvider;
         _logger = logger;
     }
 
-    public Task<Result<TransactionResponse>> DepositAsync(
+    public async Task<Result<TransactionResponse>> DepositAsync(
         long accountId, MoneyCommand command, CancellationToken cancellationToken)
     {
-        return ExecuteAsync(TransactionType.Deposit, accountId, command, cancellationToken);
-    }
-
-    public Task<Result<TransactionResponse>> WithdrawAsync(
-        long accountId, MoneyCommand command, CancellationToken cancellationToken)
-    {
-        return ExecuteAsync(TransactionType.Withdraw, accountId, command, cancellationToken);
-    }
-
-    private async Task<Result<TransactionResponse>> ExecuteAsync(
-        TransactionType type, long accountId, MoneyCommand command, CancellationToken cancellationToken)
-    {
-        var validation = await _validator.ValidateAsync(command, cancellationToken);
+        var validation = await _moneyValidator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
         {
             return Result<TransactionResponse>.Failure(Error.Validation(validation));
@@ -60,10 +51,99 @@ public class TransactionService : ITransactionService
 
         var amount = command.Amount!.Value;
         var idempotencyKey = command.IdempotencyKey!;
-        var requestHash = type == TransactionType.Deposit
-            ? RequestHash.Compute(type, null, accountId, amount)
-            : RequestHash.Compute(type, accountId, null, amount);
+        var requestHash = RequestHash.Compute(TransactionType.Deposit, null, accountId, amount);
 
+        return await ExecuteAsync(TransactionType.Deposit, idempotencyKey, requestHash, async () =>
+        {
+            var account = await _accounts.GetByIdForUpdateAsync(accountId, cancellationToken);
+            if (account is null)
+            {
+                return Result<Transaction>.Failure(AccountErrors.NotFound);
+            }
+
+            var transaction = Transaction.CreateDeposit(
+                NewReferenceNo(), idempotencyKey, requestHash, accountId, amount, _timeProvider.GetUtcDateTime());
+
+            Complete(transaction, () => account.Credit(amount));
+            return Result<Transaction>.Success(transaction);
+        }, cancellationToken);
+    }
+
+    public async Task<Result<TransactionResponse>> WithdrawAsync(
+        long accountId, MoneyCommand command, CancellationToken cancellationToken)
+    {
+        var validation = await _moneyValidator.ValidateAsync(command, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return Result<TransactionResponse>.Failure(Error.Validation(validation));
+        }
+
+        var amount = command.Amount!.Value;
+        var idempotencyKey = command.IdempotencyKey!;
+        var requestHash = RequestHash.Compute(TransactionType.Withdraw, accountId, null, amount);
+
+        return await ExecuteAsync(TransactionType.Withdraw, idempotencyKey, requestHash, async () =>
+        {
+            var account = await _accounts.GetByIdForUpdateAsync(accountId, cancellationToken);
+            if (account is null)
+            {
+                return Result<Transaction>.Failure(AccountErrors.NotFound);
+            }
+
+            var transaction = Transaction.CreateWithdraw(
+                NewReferenceNo(), idempotencyKey, requestHash, accountId, amount, _timeProvider.GetUtcDateTime());
+
+            Complete(transaction, () => account.Debit(amount));
+            return Result<Transaction>.Success(transaction);
+        }, cancellationToken);
+    }
+
+    public async Task<Result<TransactionResponse>> TransferAsync(
+        TransferCommand command, CancellationToken cancellationToken)
+    {
+        var validation = await _transferValidator.ValidateAsync(command, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return Result<TransactionResponse>.Failure(Error.Validation(validation));
+        }
+
+        var sourceId = command.SourceAccountId!.Value;
+        var targetId = command.TargetAccountId!.Value;
+        var amount = command.Amount!.Value;
+        var idempotencyKey = command.IdempotencyKey!;
+        var requestHash = RequestHash.Compute(TransactionType.Transfer, sourceId, targetId, amount);
+
+        return await ExecuteAsync(TransactionType.Transfer, idempotencyKey, requestHash, async () =>
+        {
+            var (source, target) = await LockInIdOrderAsync(sourceId, targetId, cancellationToken);
+            if (source is null || target is null)
+            {
+                return Result<Transaction>.Failure(AccountErrors.NotFound);
+            }
+
+            var transaction = Transaction.CreateTransfer(
+                NewReferenceNo(), idempotencyKey, requestHash, sourceId, targetId, amount,
+                _timeProvider.GetUtcDateTime());
+
+            Complete(transaction, () =>
+            {
+                source.EnsureCanDebit(amount);
+                target.EnsureCanCredit(amount);
+                source.Debit(amount);
+                target.Credit(amount);
+            });
+
+            return Result<Transaction>.Success(transaction);
+        }, cancellationToken);
+    }
+
+    private async Task<Result<TransactionResponse>> ExecuteAsync(
+        TransactionType type,
+        string idempotencyKey,
+        string requestHash,
+        Func<Task<Result<Transaction>>> lockAndApply,
+        CancellationToken cancellationToken)
+    {
         var previous = await _transactions.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
         if (previous is not null)
         {
@@ -75,16 +155,14 @@ public class TransactionService : ITransactionService
         {
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
-            var account = await _accounts.GetByIdForUpdateAsync(accountId, cancellationToken);
-            if (account is null)
+            var applied = await lockAndApply();
+            if (!applied.IsSuccess)
             {
                 await _unitOfWork.RollbackAsync();
-                return Result<TransactionResponse>.Failure(AccountErrors.NotFound);
+                return Result<TransactionResponse>.Failure(applied.Error!);
             }
 
-            var transaction = CreateTransaction(type, idempotencyKey, requestHash, accountId, amount);
-            Apply(type, account, transaction);
-
+            var transaction = applied.Value!;
             _transactions.Add(transaction);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitAsync(cancellationToken);
@@ -109,10 +187,7 @@ public class TransactionService : ITransactionService
         catch (ConcurrencyConflictException)
         {
             await _unitOfWork.RollbackAsync();
-
-            _logger.LogWarning(
-                "{Type} on account {AccountId} could not acquire the account lock", type, accountId);
-
+            _logger.LogWarning("{Type} could not acquire the account lock", type);
             return Result<TransactionResponse>.Failure(AccountErrors.ConcurrencyConflict);
         }
         catch
@@ -122,31 +197,26 @@ public class TransactionService : ITransactionService
         }
     }
 
-    private Transaction CreateTransaction(
-        TransactionType type, string idempotencyKey, string requestHash, long accountId, decimal amount)
+    private async Task<(Account? Source, Account? Target)> LockInIdOrderAsync(
+        long sourceId, long targetId, CancellationToken cancellationToken)
     {
-        var utcNow = _timeProvider.GetUtcDateTime();
-        var referenceNo = TransactionConstants.ReferencePrefix
-            + Guid.CreateVersion7(_timeProvider.GetUtcNow()).ToString("N").ToUpperInvariant();
+        var first = await _accounts.GetByIdForUpdateAsync(Math.Min(sourceId, targetId), cancellationToken);
+        var second = await _accounts.GetByIdForUpdateAsync(Math.Max(sourceId, targetId), cancellationToken);
 
-        return type == TransactionType.Deposit
-            ? Transaction.CreateDeposit(referenceNo, idempotencyKey, requestHash, accountId, amount, utcNow)
-            : Transaction.CreateWithdraw(referenceNo, idempotencyKey, requestHash, accountId, amount, utcNow);
+        return sourceId < targetId ? (first, second) : (second, first);
     }
 
-    private void Apply(TransactionType type, Account account, Transaction transaction)
+    private string NewReferenceNo()
+    {
+        return TransactionConstants.ReferencePrefix
+            + Guid.CreateVersion7(_timeProvider.GetUtcNow()).ToString("N").ToUpperInvariant();
+    }
+
+    private void Complete(Transaction transaction, Action moveMoney)
     {
         try
         {
-            if (type == TransactionType.Deposit)
-            {
-                account.Credit(transaction.Amount);
-            }
-            else
-            {
-                account.Debit(transaction.Amount);
-            }
-
+            moveMoney();
             transaction.MarkSucceeded(_timeProvider.GetUtcDateTime());
         }
         catch (DomainException exception) when (exception.Code

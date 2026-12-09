@@ -72,4 +72,7 @@
   <data name="TooManyDecimalPlaces" xml:space="preserve">
     <value>Bu değer en fazla 2 ondalık basamak içerebilir.</value>
   </data>
+  <data name="SameAccountTransfer" xml:space="preserve">
+    <value>Kaynak ve hedef hesap farklı olmalıdır.</value>
+  </data>
 </root>

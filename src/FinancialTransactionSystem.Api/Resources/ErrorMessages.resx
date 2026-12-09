@@ -72,4 +72,7 @@
   <data name="TooManyDecimalPlaces" xml:space="preserve">
     <value>This value can have at most 2 decimal places.</value>
   </data>
+  <data name="SameAccountTransfer" xml:space="preserve">
+    <value>The source and target accounts must be different.</value>
+  </data>
 </root>

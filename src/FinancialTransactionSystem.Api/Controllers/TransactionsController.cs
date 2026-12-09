@@ -63,6 +63,26 @@ public class TransactionsController : ControllerBase
         return ToActionResult(result);
     }
 
+    [HttpPost("transfers")]
+    [Authorize(Roles = nameof(UserRole.Operator))]
+    [ProducesResponseType(typeof(TransactionResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Transfer(
+        TransferRequest request,
+        [FromHeader(Name = RequestHeaders.IdempotencyKey)] string? idempotencyKey,
+        CancellationToken cancellationToken)
+    {
+        var command = new TransferCommand(
+            request.SourceAccountId, request.TargetAccountId, request.Amount, idempotencyKey);
+        var result = await _transactionService.TransferAsync(command, cancellationToken);
+
+        return ToActionResult(result);
+    }
+
     private IActionResult ToActionResult(Result<TransactionResponse> result)
     {
         return result.IsSuccess

@@ -9,4 +9,6 @@ public interface ITransactionService
 
     Task<Result<TransactionResponse>> WithdrawAsync(
         long accountId, MoneyCommand command, CancellationToken cancellationToken);
+
+    Task<Result<TransactionResponse>> TransferAsync(TransferCommand command, CancellationToken cancellationToken);
 }

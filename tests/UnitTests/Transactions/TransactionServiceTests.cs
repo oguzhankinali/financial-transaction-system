@@ -35,6 +35,7 @@ public class TransactionServiceTests
             _transactions,
             _unitOfWork,
             new MoneyCommandValidator(),
+            new TransferCommandValidator(),
             new FixedTimeProvider(Now),
             NullLogger<TransactionService>.Instance);
     }
@@ -258,6 +259,7 @@ public class TransactionServiceTests
             _transactions,
             _unitOfWork,
             new InlineValidator<MoneyCommand>(),
+            new TransferCommandValidator(),
             new FixedTimeProvider(Now),
             NullLogger<TransactionService>.Instance);
 
