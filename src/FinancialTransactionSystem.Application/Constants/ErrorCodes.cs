@@ -5,6 +5,7 @@ public static class ErrorCodes
     public const string ValidationFailed = "ValidationFailed";
     public const string CustomerNotFound = "CustomerNotFound";
     public const string DuplicateEmail = "DuplicateEmail";
+    public const string AccountNotFound = "AccountNotFound";
     public const string Unexpected = "Unexpected";
 
     public const string Required = "Required";

@@ -30,6 +30,11 @@ public class CustomerRepository : ICustomerRepository
         _dbContext.Customers.Add(customer);
     }
 
+    public Task<bool> ExistsAsync(long id, CancellationToken cancellationToken)
+    {
+        return _dbContext.Customers.AnyAsync(c => c.Id == id, cancellationToken);
+    }
+
     public Task<Customer?> GetByIdAsync(long id, CancellationToken cancellationToken)
     {
         return _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);

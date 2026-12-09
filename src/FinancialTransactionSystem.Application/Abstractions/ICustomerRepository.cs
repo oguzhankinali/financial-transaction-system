@@ -8,6 +8,8 @@ public interface ICustomerRepository
 {
     void Add(Customer customer);
 
+    Task<bool> ExistsAsync(long id, CancellationToken cancellationToken);
+
     Task<Customer?> GetByIdAsync(long id, CancellationToken cancellationToken);
 
     Task<CustomerResponse?> GetResponseByIdAsync(long id, CancellationToken cancellationToken);

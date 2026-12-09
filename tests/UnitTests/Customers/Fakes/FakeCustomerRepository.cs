@@ -17,6 +17,11 @@ public class FakeCustomerRepository : ICustomerRepository
         Customers.Add(customer);
     }
 
+    public Task<bool> ExistsAsync(long id, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Customers.Any(c => c.Id == id));
+    }
+
     public Task<Customer?> GetByIdAsync(long id, CancellationToken cancellationToken)
     {
         return Task.FromResult(Customers.FirstOrDefault(c => c.Id == id));
