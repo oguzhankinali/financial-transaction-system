@@ -62,7 +62,7 @@ public class ReadCustomerTests : IntegrationTestBase
     {
         var response = await Client.GetAsync("/api/customers", Ct);
 
-        var page = await response.Content.ReadFromJsonAsync<PageBody>(Ct);
+        var page = await response.Content.ReadFromJsonAsync<PageBody<CustomerBody>>(Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Empty(page!.Items);
         Assert.Equal(0, page.TotalCount);
@@ -80,7 +80,7 @@ public class ReadCustomerTests : IntegrationTestBase
 
         var response = await Client.GetAsync("/api/customers?page=2&pageSize=2", Ct);
 
-        var page = await response.Content.ReadFromJsonAsync<PageBody>(Ct);
+        var page = await response.Content.ReadFromJsonAsync<PageBody<CustomerBody>>(Ct);
         Assert.Equal(new long[] { 3, 4 }, page!.Items.Select(c => c.Id));
         Assert.Equal(5, page.TotalCount);
         Assert.Equal(2, page.Page);
