@@ -11,6 +11,8 @@ public class FakeAccountRepository : IAccountRepository
 
     public List<Account> Accounts { get; } = new();
 
+    public Exception? LockException { get; set; }
+
     public void Add(Account account)
     {
         typeof(Account).GetProperty(nameof(Account.Id))!.SetValue(account, _nextId++);
@@ -22,8 +24,13 @@ public class FakeAccountRepository : IAccountRepository
         Accounts.Remove(account);
     }
 
-    public Task<Account?> GetByIdAsync(long id, CancellationToken cancellationToken)
+    public Task<Account?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken)
     {
+        if (LockException is not null)
+        {
+            throw LockException;
+        }
+
         return Task.FromResult(Accounts.FirstOrDefault(a => a.Id == id));
     }
 

@@ -54,4 +54,7 @@
   <data name="InvalidValue" xml:space="preserve">
     <value>Bu değer geçersiz.</value>
   </data>
+  <data name="ConcurrencyConflict" xml:space="preserve">
+    <value>Hesap başka bir işlem tarafından kullanılıyor. Lütfen tekrar deneyin.</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@ using FinancialTransactionSystem.Application.Customers;
 using FinancialTransactionSystem.Application.Exceptions;
 using FinancialTransactionSystem.Domain.Entities;
 using FluentValidation;
+using Microsoft.Extensions.Logging;
 
 namespace FinancialTransactionSystem.Application.Accounts;
 
@@ -17,6 +18,7 @@ public class AccountService : IAccountService
     private readonly IValidator<UpdateAccountStatusRequest> _statusValidator;
     private readonly IValidator<PagedQuery> _queryValidator;
     private readonly TimeProvider _timeProvider;
+    private readonly ILogger<AccountService> _logger;
 
     public AccountService(
         IAccountRepository accounts,
@@ -25,7 +27,8 @@ public class AccountService : IAccountService
         IAccountNumberGenerator accountNumbers,
         IValidator<UpdateAccountStatusRequest> statusValidator,
         IValidator<PagedQuery> queryValidator,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILogger<AccountService> logger)
     {
         _accounts = accounts;
         _customers = customers;
@@ -34,6 +37,7 @@ public class AccountService : IAccountService
         _statusValidator = statusValidator;
         _queryValidator = queryValidator;
         _timeProvider = timeProvider;
+        _logger = logger;
     }
 
     public async Task<Result<AccountResponse>> CreateAsync(long customerId, CancellationToken cancellationToken)
@@ -98,22 +102,40 @@ public class AccountService : IAccountService
             return Result<AccountResponse>.Failure(Error.Validation(validation));
         }
 
-        var account = await _accounts.GetByIdAsync(id, cancellationToken);
-        if (account is null)
+        try
         {
-            return Result<AccountResponse>.Failure(AccountErrors.NotFound);
-        }
+            await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (request.IsActive!.Value)
-        {
-            account.Activate();
-        }
-        else
-        {
-            account.Deactivate();
-        }
+            var account = await _accounts.GetByIdForUpdateAsync(id, cancellationToken);
+            if (account is null)
+            {
+                await _unitOfWork.RollbackAsync();
+                return Result<AccountResponse>.Failure(AccountErrors.NotFound);
+            }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result<AccountResponse>.Success(AccountResponse.From(account));
+            if (request.IsActive!.Value)
+            {
+                account.Activate();
+            }
+            else
+            {
+                account.Deactivate();
+            }
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.CommitAsync(cancellationToken);
+            return Result<AccountResponse>.Success(AccountResponse.From(account));
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _unitOfWork.RollbackAsync();
+            _logger.LogWarning("Status change on account {AccountId} could not acquire the account lock", id);
+            return Result<AccountResponse>.Failure(AccountErrors.ConcurrencyConflict);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync();
+            throw;
+        }
     }
 }

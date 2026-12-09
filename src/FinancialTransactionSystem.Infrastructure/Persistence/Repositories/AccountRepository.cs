@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using FinancialTransactionSystem.Application.Abstractions;
 using FinancialTransactionSystem.Application.Accounts;
 using FinancialTransactionSystem.Application.Common;
+using FinancialTransactionSystem.Application.Exceptions;
 using FinancialTransactionSystem.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,9 +36,20 @@ public class AccountRepository : IAccountRepository
         _dbContext.Entry(account).State = EntityState.Detached;
     }
 
-    public Task<Account?> GetByIdAsync(long id, CancellationToken cancellationToken)
+    public async Task<Account?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken)
     {
-        return _dbContext.Accounts.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        try
+        {
+            var accounts = await _dbContext.Accounts
+                .FromSql($"SELECT * FROM \"Accounts\" WHERE \"Id\" = {id} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+
+            return accounts.SingleOrDefault();
+        }
+        catch (Exception exception) when (PostgresErrors.IsLockConflict(exception))
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
     public Task<AccountResponse?> GetResponseByIdAsync(long id, CancellationToken cancellationToken)

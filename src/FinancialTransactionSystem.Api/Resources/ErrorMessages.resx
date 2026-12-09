@@ -54,4 +54,7 @@
   <data name="InvalidValue" xml:space="preserve">
     <value>This value is invalid.</value>
   </data>
+  <data name="ConcurrencyConflict" xml:space="preserve">
+    <value>The account is being used by another operation. Please try again.</value>
+  </data>
 </root>

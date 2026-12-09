@@ -10,7 +10,7 @@ public interface IAccountRepository
 
     void Discard(Account account);
 
-    Task<Account?> GetByIdAsync(long id, CancellationToken cancellationToken);
+    Task<Account?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken);
 
     Task<AccountResponse?> GetResponseByIdAsync(long id, CancellationToken cancellationToken);
 

@@ -6,6 +6,7 @@ using FinancialTransactionSystem.Application.Exceptions;
 using FinancialTransactionSystem.Domain.Entities;
 using FinancialTransactionSystem.UnitTests.Accounts.Fakes;
 using FinancialTransactionSystem.UnitTests.Customers.Fakes;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FinancialTransactionSystem.UnitTests.Accounts;
 
@@ -31,7 +32,8 @@ public class AccountServiceTests
             _accountNumbers,
             new UpdateAccountStatusRequestValidator(),
             new PagedQueryValidator(),
-            new FixedTimeProvider(Now));
+            new FixedTimeProvider(Now),
+            NullLogger<AccountService>.Instance);
     }
 
     [Fact]
@@ -141,6 +143,22 @@ public class AccountServiceTests
         Assert.False(deactivated.Value!.IsActive);
         Assert.True(reactivated.Value!.IsActive);
         Assert.Equal(3, _unitOfWork.SaveCount);
+        Assert.Equal(2, _unitOfWork.BeginCount);
+        Assert.Equal(2, _unitOfWork.CommitCount);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_LockNotAcquired_ReturnsConcurrencyConflict_AndRollsBack()
+    {
+        await _service.CreateAsync(CustomerId, CancellationToken.None);
+        _accounts.LockException = new ConcurrencyConflictException(new Exception("fake"));
+
+        var result = await _service.UpdateStatusAsync(1, new UpdateAccountStatusRequest(false), CancellationToken.None);
+
+        Assert.Equal(AccountErrors.ConcurrencyConflict, result.Error);
+        Assert.Equal(1, _unitOfWork.RollbackCount);
+        Assert.Equal(0, _unitOfWork.CommitCount);
+        Assert.True(_accounts.Accounts[0].IsActive);
     }
 
     [Fact]
@@ -159,5 +177,19 @@ public class AccountServiceTests
         var result = await _service.UpdateStatusAsync(99, new UpdateAccountStatusRequest(false), CancellationToken.None);
 
         Assert.Equal(AccountErrors.NotFound, result.Error);
+        Assert.Equal(1, _unitOfWork.RollbackCount);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_BeginFails_RollsBack_AndRethrows()
+    {
+        await _service.CreateAsync(CustomerId, CancellationToken.None);
+        _unitOfWork.BeginException = new InvalidOperationException("boom");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.UpdateStatusAsync(1, new UpdateAccountStatusRequest(false), CancellationToken.None));
+
+        Assert.Equal(1, _unitOfWork.RollbackCount);
+        Assert.True(_accounts.Accounts[0].IsActive);
     }
 }
