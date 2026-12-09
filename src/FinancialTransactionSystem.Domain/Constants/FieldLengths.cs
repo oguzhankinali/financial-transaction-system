@@ -10,5 +10,6 @@ public static class FieldLengths
     public const int RequestHash = 64;
     public const int FailureCode = 50;
     public const int UserName = 50;
+    public const int EnumName = 20;
     public const int PasswordHash = 500;
 }
