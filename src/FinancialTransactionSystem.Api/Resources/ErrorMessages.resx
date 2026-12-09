@@ -57,4 +57,19 @@
   <data name="ConcurrencyConflict" xml:space="preserve">
     <value>The account is being used by another operation. Please try again.</value>
   </data>
+  <data name="IdempotencyKeyConflict" xml:space="preserve">
+    <value>This idempotency key was already used for a different request.</value>
+  </data>
+  <data name="InsufficientBalance" xml:space="preserve">
+    <value>The account balance is insufficient.</value>
+  </data>
+  <data name="AccountInactive" xml:space="preserve">
+    <value>The account is inactive.</value>
+  </data>
+  <data name="BalanceLimitExceeded" xml:space="preserve">
+    <value>The account balance limit would be exceeded.</value>
+  </data>
+  <data name="TooManyDecimalPlaces" xml:space="preserve">
+    <value>This value can have at most 2 decimal places.</value>
+  </data>
 </root>

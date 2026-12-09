@@ -27,10 +27,19 @@ public class ProblemResponseFactory
             ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.BusinessRule => StatusCodes.Status422UnprocessableEntity,
             _ => StatusCodes.Status500InternalServerError
         };
 
-        return ToResult(CreateProblem(httpContext, statusCode, error.Code, error.FieldErrors));
+        var problem = CreateProblem(httpContext, statusCode, error.Code, error.FieldErrors);
+
+        if (error.Transaction is not null)
+        {
+            problem.Extensions["transactionId"] = error.Transaction.Id;
+            problem.Extensions["referenceNo"] = error.Transaction.ReferenceNo;
+        }
+
+        return ToResult(problem);
     }
 
     public ObjectResult ModelStateResult(HttpContext httpContext, ModelStateDictionary modelState)

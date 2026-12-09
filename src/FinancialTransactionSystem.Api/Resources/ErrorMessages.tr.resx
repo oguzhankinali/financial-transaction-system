@@ -57,4 +57,19 @@
   <data name="ConcurrencyConflict" xml:space="preserve">
     <value>Hesap başka bir işlem tarafından kullanılıyor. Lütfen tekrar deneyin.</value>
   </data>
+  <data name="IdempotencyKeyConflict" xml:space="preserve">
+    <value>Bu idempotency anahtarı farklı bir istek için kullanılmış.</value>
+  </data>
+  <data name="InsufficientBalance" xml:space="preserve">
+    <value>Hesap bakiyesi yetersiz.</value>
+  </data>
+  <data name="AccountInactive" xml:space="preserve">
+    <value>Hesap pasif.</value>
+  </data>
+  <data name="BalanceLimitExceeded" xml:space="preserve">
+    <value>Hesap bakiye üst sınırı aşılır.</value>
+  </data>
+  <data name="TooManyDecimalPlaces" xml:space="preserve">
+    <value>Bu değer en fazla 2 ondalık basamak içerebilir.</value>
+  </data>
 </root>

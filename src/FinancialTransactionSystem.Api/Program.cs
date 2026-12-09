@@ -3,6 +3,7 @@ using FinancialTransactionSystem.Api.Errors;
 using FinancialTransactionSystem.Api.Security;
 using FinancialTransactionSystem.Application;
 using FinancialTransactionSystem.Infrastructure;
+using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +34,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services
     .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
