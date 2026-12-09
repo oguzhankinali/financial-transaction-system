@@ -9,6 +9,8 @@ public sealed record Error(string Code, ErrorType Type, IReadOnlyList<FieldError
 
     public static Error Conflict(string code) => new(code, ErrorType.Conflict);
 
+    public static Error Unauthorized(string code) => new(code, ErrorType.Unauthorized);
+
     public static Error Validation(ValidationResult validationResult)
     {
         var fieldErrors = validationResult.Errors

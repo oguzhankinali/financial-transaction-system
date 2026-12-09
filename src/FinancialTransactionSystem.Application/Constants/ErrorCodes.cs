@@ -6,6 +6,10 @@ public static class ErrorCodes
     public const string CustomerNotFound = "CustomerNotFound";
     public const string DuplicateEmail = "DuplicateEmail";
     public const string AccountNotFound = "AccountNotFound";
+    public const string InvalidCredentials = "InvalidCredentials";
+    public const string Unauthorized = "Unauthorized";
+    public const string Forbidden = "Forbidden";
+    public const string TooManyRequests = "TooManyRequests";
     public const string Unexpected = "Unexpected";
 
     public const string Required = "Required";

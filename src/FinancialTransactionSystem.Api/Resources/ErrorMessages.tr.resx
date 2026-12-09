@@ -24,6 +24,18 @@
   <data name="AccountNotFound" xml:space="preserve">
     <value>Hesap bulunamadı.</value>
   </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Kullanıcı adı veya parola hatalı.</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>Kimlik doğrulaması gerekli.</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>Bu işlem için yetkiniz yok.</value>
+  </data>
+  <data name="TooManyRequests" xml:space="preserve">
+    <value>Çok fazla istek. Lütfen daha sonra tekrar deneyin.</value>
+  </data>
   <data name="Unexpected" xml:space="preserve">
     <value>Beklenmeyen bir hata oluştu.</value>
   </data>

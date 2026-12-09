@@ -1,7 +1,9 @@
 using FinancialTransactionSystem.Api.Constants;
 using FinancialTransactionSystem.Api.Errors;
+using FinancialTransactionSystem.Api.Security;
 using FinancialTransactionSystem.Application;
 using FinancialTransactionSystem.Infrastructure;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,9 +13,23 @@ builder.Services.AddLocalization();
 builder.Services.AddTransient<ProblemResponseFactory>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+builder.Services.AddJwtAuthentication();
+builder.Services.AddLoginRateLimit();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
 
 builder.Services
     .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
@@ -41,9 +57,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+
+await app.SeedUsersAsync();
 
 app.Run();
 

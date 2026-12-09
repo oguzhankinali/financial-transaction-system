@@ -24,6 +24,7 @@ public class ProblemResponseFactory
         var statusCode = error.Type switch
         {
             ErrorType.Validation => StatusCodes.Status400BadRequest,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
@@ -41,6 +42,13 @@ public class ProblemResponseFactory
 
         var problem = CreateProblem(httpContext, StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, fieldErrors);
         return ToResult(problem);
+    }
+
+    public Task WriteAsync(HttpContext httpContext, int statusCode, string code)
+    {
+        var problem = CreateProblem(httpContext, statusCode, code, null);
+        httpContext.Response.StatusCode = statusCode;
+        return httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: ProblemContentType);
     }
 
     public ProblemDetails UnexpectedProblem(HttpContext httpContext)

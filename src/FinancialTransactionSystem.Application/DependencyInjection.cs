@@ -1,4 +1,5 @@
 using FinancialTransactionSystem.Application.Accounts;
+using FinancialTransactionSystem.Application.Auth;
 using FinancialTransactionSystem.Application.Customers;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<UserSeeder>();
         return services;
     }
 }

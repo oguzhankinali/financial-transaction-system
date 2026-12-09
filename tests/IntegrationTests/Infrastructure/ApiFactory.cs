@@ -23,15 +23,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await dbContext.Database.MigrateAsync();
     }
 
-    public HttpClient CreateApiClient()
-    {
-        return CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
-        });
-    }
-
     public async Task ResetDatabaseAsync()
     {
         await ExecuteAsync(
@@ -56,6 +47,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", _container.GetConnectionString());
+        builder.UseSetting("Jwt:SigningKey", TestSecrets.SigningKey);
+        builder.UseSetting("Seed:OperatorPassword", TestSecrets.OperatorPassword);
+        builder.UseSetting("Seed:ViewerPassword", TestSecrets.ViewerPassword);
     }
 
     private async Task ExecuteAsync(string sql)

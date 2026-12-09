@@ -2,7 +2,6 @@ using System.Net;
 using FinancialTransactionSystem.Application.Customers;
 using FinancialTransactionSystem.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FinancialTransactionSystem.IntegrationTests.Customers;
@@ -26,7 +25,7 @@ public class UnexpectedErrorTests : IntegrationTestBase
                 services.AddScoped<ICustomerService, ThrowingCustomerService>();
             });
         });
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var client = factory.CreateApiClient();
 
         var response = await client.GetAsync("/api/customers/1", Ct);
 

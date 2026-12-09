@@ -24,6 +24,18 @@
   <data name="AccountNotFound" xml:space="preserve">
     <value>The account was not found.</value>
   </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>The user name or password is incorrect.</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>Authentication is required.</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>You do not have permission to perform this action.</value>
+  </data>
+  <data name="TooManyRequests" xml:space="preserve">
+    <value>Too many requests. Please try again later.</value>
+  </data>
   <data name="Unexpected" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>

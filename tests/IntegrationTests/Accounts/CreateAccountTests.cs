@@ -4,7 +4,6 @@ using FinancialTransactionSystem.Application.Accounts;
 using FinancialTransactionSystem.IntegrationTests.Infrastructure;
 using FinancialTransactionSystem.IntegrationTests.Models;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FinancialTransactionSystem.IntegrationTests.Accounts;
@@ -92,6 +91,6 @@ public class CreateAccountTests : IntegrationTestBase
         var factory = Factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<IAccountNumberGenerator>(generator)));
 
-        return factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        return factory.CreateApiClient();
     }
 }
