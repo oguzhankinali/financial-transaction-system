@@ -46,6 +46,30 @@ public class IdempotencyTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task FailedTransfer_SameKey_ReturnsTheOriginal422_AndMovesNothing()
+    {
+        var customer = await CustomerApi.CreateAsync(Client, "ayse@example.com");
+        var source = await AccountApi.CreateAsync(Client, customer.Id);
+        var target = await AccountApi.CreateAsync(Client, customer.Id);
+        var first = await TransactionApi.TransferAsync(Client, source.Id, target.Id, 30m, "key-1");
+        await TransactionApi.DepositAsync(Client, source.Id, 100m);
+
+        var retry = await TransactionApi.TransferAsync(Client, source.Id, target.Id, 30m, "key-1");
+
+        var firstProblem = await CustomerApi.ReadProblemAsync(first);
+        var retryProblem = await CustomerApi.ReadProblemAsync(retry);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, first.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, retry.StatusCode);
+        Assert.Equal("InsufficientBalance", retryProblem.Code);
+        Assert.Equal(firstProblem.ReferenceNo, retryProblem.ReferenceNo);
+        Assert.NotNull(retryProblem.TransactionId);
+        Assert.Equal(firstProblem.TransactionId, retryProblem.TransactionId);
+        Assert.Equal(100m, await TransactionApi.GetBalanceAsync(Client, source.Id));
+        Assert.Equal(0m, await TransactionApi.GetBalanceAsync(Client, target.Id));
+        Assert.Equal(2, await Factory.CountRowsAsync("Transactions"));
+    }
+
+    [Fact]
     public async Task SameKey_DifferentAmount_Returns409IdempotencyKeyConflict()
     {
         var account = await CreateAccountAsync();

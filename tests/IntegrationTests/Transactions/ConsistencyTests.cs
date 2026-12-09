@@ -84,7 +84,7 @@ public class ConsistencyTests : IntegrationTestBase
         await using (await Factory.LockAccountRowAsync(account.Id))
         {
             pending = Client.PatchAsJsonAsync($"/api/accounts/{account.Id}/status", new { isActive = false }, Ct);
-            await Task.Delay(TimeSpan.FromMilliseconds(500), Ct);
+            await Factory.WaitForAccountLockWaitersAsync(1);
             Assert.False(pending.IsCompleted);
         }
 
