@@ -1,3 +1,4 @@
+using FinancialTransactionSystem.Application.Constants;
 using FinancialTransactionSystem.Domain.Constants;
 using FinancialTransactionSystem.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.CreatedAt).HasColumnType(ColumnTypes.Timestamp);
         builder.Property(c => c.UpdatedAt).HasColumnType(ColumnTypes.Timestamp);
 
-        builder.HasIndex(c => c.Email).IsUnique();
+        builder.HasIndex(c => c.Email).IsUnique().HasDatabaseName(ConstraintNames.CustomerEmail);
     }
 }
