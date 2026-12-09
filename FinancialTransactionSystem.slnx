@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinancialTransactionSystem.Api/FinancialTransactionSystem.Api.csproj" />
+    <Project Path="src/FinancialTransactionSystem.Application/FinancialTransactionSystem.Application.csproj" />
+    <Project Path="src/FinancialTransactionSystem.Domain/FinancialTransactionSystem.Domain.csproj" />
+    <Project Path="src/FinancialTransactionSystem.Infrastructure/FinancialTransactionSystem.Infrastructure.csproj" />
+  </Folder>
+</Solution>
