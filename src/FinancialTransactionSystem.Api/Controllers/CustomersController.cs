@@ -7,6 +7,7 @@ namespace FinancialTransactionSystem.Api.Controllers;
 
 [ApiController]
 [Route("api/customers")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class CustomersController : ControllerBase
 {
     private readonly ICustomerService _customerService;
@@ -19,6 +20,9 @@ public class CustomersController : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(SaveCustomerRequest request, CancellationToken cancellationToken)
     {
         var result = await _customerService.CreateAsync(request, cancellationToken);
@@ -29,6 +33,9 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(long id, CancellationToken cancellationToken)
     {
         var result = await _customerService.GetAsync(id, cancellationToken);
@@ -37,6 +44,10 @@ public class CustomersController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, SaveCustomerRequest request, CancellationToken cancellationToken)
     {
         var result = await _customerService.UpdateAsync(id, request, cancellationToken);
@@ -45,6 +56,8 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(typeof(PagedResult<CustomerResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] PagedQuery query, CancellationToken cancellationToken)
     {
         var result = await _customerService.ListAsync(query, cancellationToken);
