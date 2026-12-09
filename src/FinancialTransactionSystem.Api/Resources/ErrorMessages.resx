@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ValidationFailed" xml:space="preserve">
+    <value>One or more validation errors occurred.</value>
+  </data>
+  <data name="CustomerNotFound" xml:space="preserve">
+    <value>The customer was not found.</value>
+  </data>
+  <data name="DuplicateEmail" xml:space="preserve">
+    <value>A customer with this email address already exists.</value>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="Required" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="MaxLength" xml:space="preserve">
+    <value>This value is too long.</value>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>This is not a valid email address.</value>
+  </data>
+  <data name="OutOfRange" xml:space="preserve">
+    <value>This value is outside the allowed range.</value>
+  </data>
+  <data name="InvalidValue" xml:space="preserve">
+    <value>This value is invalid.</value>
+  </data>
+</root>

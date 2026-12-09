@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ValidationFailed" xml:space="preserve">
+    <value>Bir veya daha fazla doğrulama hatası oluştu.</value>
+  </data>
+  <data name="CustomerNotFound" xml:space="preserve">
+    <value>Müşteri bulunamadı.</value>
+  </data>
+  <data name="DuplicateEmail" xml:space="preserve">
+    <value>Bu e-posta adresiyle kayıtlı bir müşteri zaten var.</value>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>Beklenmeyen bir hata oluştu.</value>
+  </data>
+  <data name="Required" xml:space="preserve">
+    <value>Bu alan zorunludur.</value>
+  </data>
+  <data name="MaxLength" xml:space="preserve">
+    <value>Bu değer çok uzun.</value>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Geçerli bir e-posta adresi değil.</value>
+  </data>
+  <data name="OutOfRange" xml:space="preserve">
+    <value>Bu değer izin verilen aralığın dışında.</value>
+  </data>
+  <data name="InvalidValue" xml:space="preserve">
+    <value>Bu değer geçersiz.</value>
+  </data>
+</root>
