@@ -37,6 +37,37 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return (long)(await command.ExecuteScalarAsync())!;
     }
 
+    public async Task<string?> GetTransactionStatusAsync(string referenceNo)
+    {
+        await using var connection = new NpgsqlConnection(_container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT \"Status\" || ':' || COALESCE(\"FailureCode\", '') FROM \"Transactions\" WHERE \"ReferenceNo\" = @referenceNo",
+            connection);
+        command.Parameters.AddWithValue("referenceNo", referenceNo);
+        return (string?)await command.ExecuteScalarAsync();
+    }
+
+    public async Task<NpgsqlConnection> LockAccountRowAsync(long accountId)
+    {
+        var connection = new NpgsqlConnection(_container.GetConnectionString());
+        await connection.OpenAsync();
+        await connection.BeginTransactionAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT 1 FROM \"Accounts\" WHERE \"Id\" = @id FOR UPDATE", connection);
+        command.Parameters.AddWithValue("id", accountId);
+        await command.ExecuteNonQueryAsync();
+        return connection;
+    }
+
+    public async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(_container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
@@ -50,13 +81,5 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", TestSecrets.SigningKey);
         builder.UseSetting("Seed:OperatorPassword", TestSecrets.OperatorPassword);
         builder.UseSetting("Seed:ViewerPassword", TestSecrets.ViewerPassword);
-    }
-
-    private async Task ExecuteAsync(string sql)
-    {
-        await using var connection = new NpgsqlConnection(_container.GetConnectionString());
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
     }
 }

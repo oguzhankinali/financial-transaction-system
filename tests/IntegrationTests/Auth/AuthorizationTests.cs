@@ -20,6 +20,8 @@ public class AuthorizationTests : IntegrationTestBase
     [InlineData("POST", "/api/customers/1/accounts")]
     [InlineData("GET", "/api/accounts/1")]
     [InlineData("PATCH", "/api/accounts/1/status")]
+    [InlineData("POST", "/api/accounts/1/deposit")]
+    [InlineData("POST", "/api/accounts/1/withdraw")]
     public async Task WithoutToken_Returns401(string method, string url)
     {
         using var client = Factory.CreateAnonymousClient();
@@ -38,6 +40,8 @@ public class AuthorizationTests : IntegrationTestBase
     [InlineData("PUT", "/api/customers/1")]
     [InlineData("POST", "/api/customers/1/accounts")]
     [InlineData("PATCH", "/api/accounts/1/status")]
+    [InlineData("POST", "/api/accounts/1/deposit")]
+    [InlineData("POST", "/api/accounts/1/withdraw")]
     public async Task Viewer_OnWriteEndpoint_Returns403(string method, string url)
     {
         using var client = Factory.CreateApiClient(UserRole.Viewer);

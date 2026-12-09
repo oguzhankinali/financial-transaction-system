@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using FinancialTransactionSystem.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 
@@ -26,6 +27,21 @@ public class SwaggerTests : IntegrationTestBase
         Assert.Contains("\"bearerFormat\": \"JWT\"", document);
         Assert.Contains("/api/auth/login", document);
         Assert.Contains("\"bearerFormat\": \"JWT\"", document);
+    }
+
+    [Theory]
+    [InlineData("/api/accounts/{id}/status", "patch")]
+    [InlineData("/api/accounts/{id}/deposit", "post")]
+    [InlineData("/api/accounts/{id}/withdraw", "post")]
+    public async Task Development_DocumentsConflictResponse_ForLockingEndpoints(string path, string method)
+    {
+        using var factory = Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var client = factory.CreateAnonymousClient();
+
+        var document = JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json", Ct));
+
+        var responses = document.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).GetProperty("responses");
+        Assert.True(responses.TryGetProperty("409", out _));
     }
 
     [Theory]
