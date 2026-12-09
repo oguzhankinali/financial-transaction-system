@@ -69,6 +69,29 @@ public class AccountTests
         Assert.Equal(MoneyConstants.MaxBalance, account.Balance);
     }
 
+    [Fact]
+    public void Credit_HugeAmount_ThrowsBalanceLimitExceeded_InsteadOfArithmeticOverflow()
+    {
+        var account = NewAccount();
+        account.Credit(100m);
+
+        var exception = Assert.Throws<DomainException>(() => account.Credit(decimal.MaxValue));
+
+        Assert.Equal(DomainErrorCodes.BalanceLimitExceeded, exception.Code);
+        Assert.Equal(100m, account.Balance);
+    }
+
+    [Fact]
+    public void Credit_UpToExactlyMaxBalance_IsAccepted()
+    {
+        var account = NewAccount();
+        account.Credit(100m);
+
+        account.Credit(MoneyConstants.MaxBalance - 100m);
+
+        Assert.Equal(MoneyConstants.MaxBalance, account.Balance);
+    }
+
     [Theory]
     [MemberData(nameof(InvalidAmounts))]
     public void CreditAndDebit_InvalidAmount_ThrowInvalidAmount(decimal amount)

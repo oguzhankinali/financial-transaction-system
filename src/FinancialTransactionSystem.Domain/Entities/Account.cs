@@ -34,7 +34,7 @@ public class Account
         EnsureActive();
         MoneyRules.EnsureValidAmount(amount);
 
-        if (Balance + amount > MoneyConstants.MaxBalance)
+        if (amount > MoneyConstants.MaxBalance - Balance)
         {
             throw new DomainException(DomainErrorCodes.BalanceLimitExceeded);
         }
