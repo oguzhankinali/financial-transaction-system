@@ -21,6 +21,9 @@
   <data name="DuplicateEmail" xml:space="preserve">
     <value>A customer with this email address already exists.</value>
   </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>The account was not found.</value>
+  </data>
   <data name="Unexpected" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>
