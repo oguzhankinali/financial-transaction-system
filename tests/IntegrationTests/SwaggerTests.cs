@@ -25,14 +25,13 @@ public class SwaggerTests : IntegrationTestBase
         Assert.Contains("/api/customers/{id}", document);
         Assert.Contains("/api/auth/login", document);
         Assert.Contains("\"bearerFormat\": \"JWT\"", document);
-        Assert.Contains("/api/auth/login", document);
-        Assert.Contains("\"bearerFormat\": \"JWT\"", document);
     }
 
     [Theory]
     [InlineData("/api/accounts/{id}/status", "patch")]
     [InlineData("/api/accounts/{id}/deposit", "post")]
     [InlineData("/api/accounts/{id}/withdraw", "post")]
+    [InlineData("/api/transfers", "post")]
     public async Task Development_DocumentsConflictResponse_ForLockingEndpoints(string path, string method)
     {
         using var factory = Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));

@@ -37,6 +37,18 @@ public static class TransactionApi
         return (await response.Content.ReadFromJsonAsync<TransactionBody>())!;
     }
 
+    public static Task<HttpResponseMessage> TransferAsync(
+        HttpClient client, long sourceAccountId, long targetAccountId, decimal amount, string idempotencyKey)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/transfers")
+        {
+            Content = JsonContent.Create(new { sourceAccountId, targetAccountId, amount })
+        };
+        request.Headers.Add("Idempotency-Key", idempotencyKey);
+
+        return client.SendAsync(request);
+    }
+
     public static async Task<decimal> GetBalanceAsync(HttpClient client, long accountId)
     {
         var account = await client.GetFromJsonAsync<AccountBody>($"/api/accounts/{accountId}");
