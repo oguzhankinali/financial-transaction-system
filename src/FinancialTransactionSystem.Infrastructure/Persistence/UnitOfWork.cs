@@ -54,8 +54,10 @@ public class UnitOfWork : IUnitOfWork
         }
         finally
         {
-            await _transaction.DisposeAsync();
+            // Cleared first, so a failing dispose cannot leave a finished transaction behind.
+            var transaction = _transaction;
             _transaction = null;
+            await transaction.DisposeAsync();
         }
     }
 
@@ -73,12 +75,17 @@ public class UnitOfWork : IUnitOfWork
         }
         finally
         {
-            if (transaction is not null)
+            try
             {
-                await transaction.DisposeAsync();
+                if (transaction is not null)
+                {
+                    await transaction.DisposeAsync();
+                }
             }
-
-            _dbContext.ChangeTracker.Clear();
+            finally
+            {
+                _dbContext.ChangeTracker.Clear();
+            }
         }
     }
 }
