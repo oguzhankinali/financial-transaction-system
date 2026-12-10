@@ -114,7 +114,7 @@ public class TransactionsController : ControllerBase
     private IActionResult ToActionResult(Result<TransactionResponse> result)
     {
         return result.IsSuccess
-            ? StatusCode(StatusCodes.Status201Created, result.Value)
+            ? CreatedAtAction(nameof(Get), new { id = result.Value!.Id }, result.Value)
             : _problems.ErrorResult(HttpContext, result.Error!);
     }
 }
