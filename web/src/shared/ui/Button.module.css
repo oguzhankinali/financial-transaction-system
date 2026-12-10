@@ -31,3 +31,15 @@
 .secondary:hover:not(:disabled) {
   background: var(--color-neutral-bg);
 }
+
+.quiet {
+  min-height: 0;
+  padding: 0 var(--space-2);
+  background: transparent;
+  color: var(--color-link);
+  font-size: 12px;
+}
+
+.quiet:hover {
+  background: var(--color-neutral-bg);
+}

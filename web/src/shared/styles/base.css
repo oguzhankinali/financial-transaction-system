@@ -109,3 +109,9 @@ th {
   align-items: flex-end;
   gap: var(--space-3);
 }
+
+.inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}

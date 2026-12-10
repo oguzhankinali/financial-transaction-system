@@ -2,6 +2,7 @@ import type { Transaction } from '@/shared/api/types'
 import { formatDateTime, formatMoney } from '@/shared/format/format'
 import { failureCodeLabel, transactionTypeLabels } from '@/shared/format/labels'
 import { Card } from '@/shared/ui/Card'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { QueryState } from '@/shared/ui/QueryState'
 import { useTransaction } from '../hooks/useTransaction'
 import { TransactionStatusBadge } from './TransactionStatusBadge'
@@ -27,6 +28,9 @@ export function TransactionDetails({ transactionId }: { transactionId: number })
     <QueryState query={query}>
       {(transaction) => (
         <Card title={transaction.referenceNo} actions={<TransactionStatusBadge status={transaction.status} />}>
+          <div>
+            <CopyButton value={transaction.referenceNo} label="Referans numarasını" />
+          </div>
           <table>
             <tbody>
               {detailRows(transaction).map(([label, value]) => (

@@ -4,6 +4,7 @@ import { formatAccountNumber, formatDate, formatMoney } from '@/shared/format/fo
 import { paths } from '@/shared/paths'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
+import { CopyButton } from '@/shared/ui/CopyButton'
 
 interface AccountTableProps {
   accounts: Account[]
@@ -23,14 +24,17 @@ export function AccountTable({ accounts, canWrite, isBusy, onToggleStatus }: Acc
             <th>Durum</th>
             <th>Açılış</th>
             <th className="numeric">Bakiye</th>
-            <th />
+            <th className="numeric">İşlemler</th>
           </tr>
         </thead>
         <tbody>
           {accounts.map((account) => (
             <tr key={account.id}>
               <td>{account.id}</td>
-              <td>{formatAccountNumber(account.accountNumber)}</td>
+              <td>
+                {formatAccountNumber(account.accountNumber)}{' '}
+                <CopyButton value={account.accountNumber} label="Hesap numarasını" />
+              </td>
               <td>
                 <Badge
                   tone={account.isActive ? 'success' : 'neutral'}
@@ -40,12 +44,15 @@ export function AccountTable({ accounts, canWrite, isBusy, onToggleStatus }: Acc
               <td>{formatDate(account.createdAt)}</td>
               <td className="numeric">{formatMoney(account.balance)}</td>
               <td className="numeric">
-                <Link to={paths.accountHistory(account.id)}>Hareketler</Link>{' '}
-                {canWrite && (
-                  <Button variant="secondary" disabled={isBusy} onClick={() => onToggleStatus(account)}>
-                    {account.isActive ? 'Pasifleştir' : 'Aktifleştir'}
-                  </Button>
-                )}
+                <span className="inline-actions">
+                  <Link to={paths.accountHistory(account.id)}>Hareketler</Link>
+                  {canWrite && account.isActive && <Link to={paths.moneyFor(account.id)}>İşlem yap</Link>}
+                  {canWrite && (
+                    <Button variant="secondary" disabled={isBusy} onClick={() => onToggleStatus(account)}>
+                      {account.isActive ? 'Pasifleştir' : 'Aktifleştir'}
+                    </Button>
+                  )}
+                </span>
               </td>
             </tr>
           ))}

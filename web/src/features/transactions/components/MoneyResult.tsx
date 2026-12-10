@@ -4,6 +4,7 @@ import type { Transaction } from '@/shared/api/types'
 import { formatMoney } from '@/shared/format/format'
 import { paths } from '@/shared/paths'
 import { Alert } from '@/shared/ui/Alert'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { canRetrySameRequest } from '../model/idempotencyKey'
 
@@ -17,7 +18,8 @@ export function MoneyResult({ transaction, error }: MoneyResultProps) {
     return (
       <Alert tone="success">
         <p>İşlem tamamlandı: {formatMoney(transaction.amount)}</p>
-        <Link to={paths.transaction(transaction.id)}>{transaction.referenceNo}</Link>
+        <Link to={paths.transaction(transaction.id)}>{transaction.referenceNo}</Link>{' '}
+        <CopyButton value={transaction.referenceNo} label="Referans numarasını" />
       </Alert>
     )
   }
@@ -30,7 +32,8 @@ export function MoneyResult({ transaction, error }: MoneyResultProps) {
       {error instanceof ApiError && error.transactionId && (
         <p>
           Başarısız işlem kaydedildi:{' '}
-          <Link to={paths.transaction(error.transactionId)}>{error.referenceNo}</Link>
+          <Link to={paths.transaction(error.transactionId)}>{error.referenceNo}</Link>{' '}
+          {error.referenceNo && <CopyButton value={error.referenceNo} label="Referans numarasını" />}
         </p>
       )}
       {canRetrySameRequest(error) && (

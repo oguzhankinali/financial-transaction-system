@@ -8,11 +8,15 @@ import { MoneyFields } from './MoneyFields'
 import { MoneyResult } from './MoneyResult'
 
 interface MoneyOperationFormProps {
+  initialAccountId: number | null
   renderAccountPreview: (accountId: number) => ReactNode
 }
 
-export function MoneyOperationForm({ renderAccountPreview }: MoneyOperationFormProps) {
-  const [values, setValues] = useState(emptyMoneyForm)
+export function MoneyOperationForm({ initialAccountId, renderAccountPreview }: MoneyOperationFormProps) {
+  const [values, setValues] = useState(() => ({
+    ...emptyMoneyForm,
+    accountId: initialAccountId ? String(initialAccountId) : '',
+  }))
   const [problem, setProblem] = useState<string | null>(null)
   const operation = useMoneyOperation()
 
