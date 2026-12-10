@@ -13,14 +13,23 @@ describe('role visibility', () => {
   it('shows write actions to an operator', async () => {
     renderApp('/customers', 'Operator')
 
-    expect(await screen.findByRole('button', { name: 'Yeni müşteri' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Para İşlemleri' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Yeni müşteri' })).toBeTruthy()
   })
 
   it('hides write actions from a viewer', async () => {
     renderApp('/customers', 'Viewer')
 
     expect(await screen.findByText('Henüz müşteri yok.')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Para İşlemleri' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Yeni müşteri' })).toBeNull()
+  })
+
+  it('does not open the money page for a viewer who types the address', async () => {
+    const router = renderApp('/money', 'Viewer')
+
+    expect(await screen.findByText('Henüz müşteri yok.')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/customers')
   })
 
   it('returns to the login page when the API rejects the token', async () => {

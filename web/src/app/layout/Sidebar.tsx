@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router'
 import { paths } from '@/shared/paths'
+import { useCanWrite } from '@/shared/session/useSession'
 import styles from './Sidebar.module.css'
 
 export function Sidebar() {
+  const canWrite = useCanWrite()
   const items = [
     { to: paths.customers, label: 'Müşteriler' },
+    ...(canWrite ? [{ to: paths.money, label: 'Para İşlemleri' }] : []),
   ]
 
   return (
