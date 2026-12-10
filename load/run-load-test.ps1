@@ -215,7 +215,7 @@ foreach ($key in $settings.Keys) {
 
 $compose = @("compose", "-p", $project, "--env-file", $envFile, "-f", (Join-Path $root "compose.yaml"))
 try {
-    docker @compose up -d --build
+    docker @compose up -d --build db migrate api
     Assert-Success "compose up"
 
     docker cp (Join-Path $root "database\bulk-data.sql") "${dbContainer}:/tmp/bulk-data.sql"
