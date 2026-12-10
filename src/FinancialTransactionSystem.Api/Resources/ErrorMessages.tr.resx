@@ -24,6 +24,9 @@
   <data name="AccountNotFound" xml:space="preserve">
     <value>Hesap bulunamadı.</value>
   </data>
+  <data name="TransactionNotFound" xml:space="preserve">
+    <value>İşlem bulunamadı.</value>
+  </data>
   <data name="InvalidCredentials" xml:space="preserve">
     <value>Kullanıcı adı veya parola hatalı.</value>
   </data>

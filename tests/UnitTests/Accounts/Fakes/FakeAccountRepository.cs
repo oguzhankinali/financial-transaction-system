@@ -26,6 +26,11 @@ public class FakeAccountRepository : IAccountRepository
         Accounts.Remove(account);
     }
 
+    public Task<bool> ExistsAsync(long id, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Accounts.Any(a => a.Id == id));
+    }
+
     public Task<Account?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken)
     {
         if (LockException is not null)

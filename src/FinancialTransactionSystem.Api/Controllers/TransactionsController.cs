@@ -15,11 +15,16 @@ namespace FinancialTransactionSystem.Api.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _transactionService;
+    private readonly ITransactionQueryService _queryService;
     private readonly ProblemResponseFactory _problems;
 
-    public TransactionsController(ITransactionService transactionService, ProblemResponseFactory problems)
+    public TransactionsController(
+        ITransactionService transactionService,
+        ITransactionQueryService queryService,
+        ProblemResponseFactory problems)
     {
         _transactionService = transactionService;
+        _queryService = queryService;
         _problems = problems;
     }
 
@@ -81,6 +86,29 @@ public class TransactionsController : ControllerBase
         var result = await _transactionService.TransferAsync(command, cancellationToken);
 
         return ToActionResult(result);
+    }
+
+    [HttpGet("accounts/{id}/transactions")]
+    [ProducesResponseType(typeof(PagedResult<TransactionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListByAccount(
+        long id, [FromQuery] TransactionHistoryQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _queryService.ListByAccountAsync(id, query, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : _problems.ErrorResult(HttpContext, result.Error!);
+    }
+
+    [HttpGet("transactions/{id}")]
+    [ProducesResponseType(typeof(TransactionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Get(long id, CancellationToken cancellationToken)
+    {
+        var result = await _queryService.GetAsync(id, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : _problems.ErrorResult(HttpContext, result.Error!);
     }
 
     private IActionResult ToActionResult(Result<TransactionResponse> result)

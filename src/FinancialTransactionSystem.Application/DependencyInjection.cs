@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<ITransactionQueryService, TransactionQueryService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<UserSeeder>();
         return services;

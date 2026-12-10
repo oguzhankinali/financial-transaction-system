@@ -36,6 +36,11 @@ public class AccountRepository : IAccountRepository
         _dbContext.Entry(account).State = EntityState.Detached;
     }
 
+    public Task<bool> ExistsAsync(long id, CancellationToken cancellationToken)
+    {
+        return _dbContext.Accounts.AnyAsync(a => a.Id == id, cancellationToken);
+    }
+
     public async Task<Account?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken)
     {
         try

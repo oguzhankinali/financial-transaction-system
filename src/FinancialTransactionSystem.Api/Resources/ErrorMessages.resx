@@ -24,6 +24,9 @@
   <data name="AccountNotFound" xml:space="preserve">
     <value>The account was not found.</value>
   </data>
+  <data name="TransactionNotFound" xml:space="preserve">
+    <value>The transaction was not found.</value>
+  </data>
   <data name="InvalidCredentials" xml:space="preserve">
     <value>The user name or password is incorrect.</value>
   </data>
