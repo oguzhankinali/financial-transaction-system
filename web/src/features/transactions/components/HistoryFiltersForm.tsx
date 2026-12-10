@@ -5,11 +5,16 @@ import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { DateRangeFields } from '@/shared/ui/DateRangeFields'
 import { Field } from '@/shared/ui/Field'
-import { defaultHistoryFilters, filtersProblem, type HistoryFilters } from '../model/historyFilters'
-import { SortFields } from './SortFields'
+import { filtersProblem, type HistoryFilters } from '../model/historyFilters'
+import { SortField } from './SortField'
 
-export function HistoryFiltersForm({ onApply }: { onApply: (filters: HistoryFilters) => void }) {
-  const [draft, setDraft] = useState(defaultHistoryFilters)
+interface HistoryFiltersFormProps {
+  initialFilters: HistoryFilters
+  onApply: (filters: HistoryFilters) => void
+}
+
+export function HistoryFiltersForm({ initialFilters, onApply }: HistoryFiltersFormProps) {
+  const [draft, setDraft] = useState(initialFilters)
   const [problem, setProblem] = useState<string | null>(null)
   const change = (changes: Partial<HistoryFilters>) => setDraft({ ...draft, ...changes })
 
@@ -40,7 +45,7 @@ export function HistoryFiltersForm({ onApply }: { onApply: (filters: HistoryFilt
         <Field label="En çok tutar">
           <input inputMode="decimal" value={draft.maxAmount} onChange={(e) => change({ maxAmount: e.target.value })} />
         </Field>
-        <SortFields sortBy={draft.sortBy} sortDir={draft.sortDir} onChange={change} />
+        <SortField sortBy={draft.sortBy} sortDir={draft.sortDir} onChange={change} />
         <Button type="submit">Filtrele</Button>
       </div>
       {problem && <Alert tone="danger">{problem}</Alert>}

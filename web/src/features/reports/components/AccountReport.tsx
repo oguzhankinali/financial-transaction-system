@@ -9,6 +9,7 @@ export function AccountReport() {
   return (
     <Card title="Hesap hareket raporu">
       <IdLookupForm label="Hesap ID" onSubmit={setAccountId} />
+      {!accountId && <p className="muted">Hesap ID'ler müşteri sayfasındaki hesap listesindedir.</p>}
       {accountId && <AccountReportBody key={accountId} accountId={accountId} />}
     </Card>
   )

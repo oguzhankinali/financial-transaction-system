@@ -19,6 +19,9 @@ export function HistoryPage() {
           onSubmit={(id) => void navigate(paths.accountHistory(id))}
         />
         {accountId && <AccountSummary accountId={accountId} />}
+        {!accountId && (
+          <p className="muted">Hareketlerini görmek için hesap ID girin. ID'ler müşteri sayfasındaki hesap listesindedir.</p>
+        )}
       </Card>
       {accountId && <TransactionHistory accountId={accountId} />}
     </div>
