@@ -1,4 +1,7 @@
 :root {
+  /* "only" keeps a browser's forced dark mode from repainting the light theme. */
+  color-scheme: only light;
+
   --color-bg: #f6f7f9;
   --color-surface: #ffffff;
   --color-border: #d8dee6;
@@ -27,4 +30,23 @@
   --sidebar-width: 200px;
   --header-height: 60px;
   --control-height: 38px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #15181d;
+  --color-surface: #1d2127;
+  --color-border: #333a45;
+  --color-text: #e3e7ec;
+  --color-text-muted: #9ca6b5;
+  --color-primary: #2559c7;
+  --color-primary-hover: #1e4aa8;
+  --color-link: #8ab0f5;
+  --color-success-bg: #1c3326;
+  --color-success-text: #93d3ac;
+  --color-danger-bg: #3a2325;
+  --color-danger-text: #f0aaa7;
+  --color-neutral-bg: #2a303a;
+  --color-neutral-text: #c4ccd8;
 }

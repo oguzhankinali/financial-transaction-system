@@ -9,3 +9,9 @@
   width: 100%;
   max-width: 340px;
 }
+
+.theme {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-6);
+}
