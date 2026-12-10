@@ -42,6 +42,16 @@ public class ReportsController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : Fail(result.Error!);
     }
 
+    [HttpGet("status")]
+    [ProducesResponseType(typeof(StatusReportResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStatusReport(
+        [FromQuery] ReportRangeQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _reportService.GetStatusReportAsync(query, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : Fail(result.Error!);
+    }
+
     private IActionResult Fail(Error error)
     {
         return _problems.ErrorResult(HttpContext, error);

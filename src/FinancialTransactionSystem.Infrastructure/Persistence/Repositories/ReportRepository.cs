@@ -51,6 +51,16 @@ public class ReportRepository : IReportRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<StatusCountRow>> GetStatusCountsAsync(
+        DateTime? from, DateTime? to, CancellationToken cancellationToken)
+    {
+        return await CreatedBetween(from, to)
+            .GroupBy(t => new { t.Type, t.Status, t.FailureCode })
+            .Select(group => new StatusCountRow(
+                group.Key.Type, group.Key.Status, group.Key.FailureCode, group.LongCount()))
+            .ToListAsync(cancellationToken);
+    }
+
     private static string ToDateTruncUnit(ReportPeriod period)
     {
         return period switch

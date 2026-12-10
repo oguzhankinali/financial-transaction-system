@@ -9,4 +9,7 @@ public interface IReportRepository
 
     Task<IReadOnlyList<AccountFlowRow>> GetAccountFlowsAsync(
         long accountId, DateTime? from, DateTime? to, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<StatusCountRow>> GetStatusCountsAsync(
+        DateTime? from, DateTime? to, CancellationToken cancellationToken);
 }

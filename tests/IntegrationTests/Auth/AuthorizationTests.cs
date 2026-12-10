@@ -23,6 +23,7 @@ public class AuthorizationTests : IntegrationTestBase
     [InlineData("GET", "/api/transactions/1")]
     [InlineData("GET", "/api/reports/summary")]
     [InlineData("GET", "/api/reports/accounts/1")]
+    [InlineData("GET", "/api/reports/status")]
     [InlineData("PATCH", "/api/accounts/1/status")]
     [InlineData("POST", "/api/accounts/1/deposit")]
     [InlineData("POST", "/api/accounts/1/withdraw")]
@@ -77,7 +78,8 @@ public class AuthorizationTests : IntegrationTestBase
             $"/api/accounts/{account.Id}/transactions",
             $"/api/transactions/{deposit.Id}",
             "/api/reports/summary?from=2026-01-01&to=2026-02-01",
-            $"/api/reports/accounts/{account.Id}"
+            $"/api/reports/accounts/{account.Id}",
+            "/api/reports/status"
         })
         {
             Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync(url, Ct)).StatusCode);

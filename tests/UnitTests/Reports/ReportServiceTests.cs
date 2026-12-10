@@ -78,6 +78,40 @@ public class ReportServiceTests
     }
 
     [Fact]
+    public async Task StatusReport_ListsEveryType_AndOrdersFailureReasonsByCountThenCode()
+    {
+        _reports.StatusCounts.AddRange(
+        [
+            new StatusCountRow(TransactionType.Withdraw, TransactionStatus.Failed, "InsufficientBalance", 1),
+            new StatusCountRow(TransactionType.Transfer, TransactionStatus.Failed, "BalanceLimitExceeded", 2),
+            new StatusCountRow(TransactionType.Transfer, TransactionStatus.Failed, "InsufficientBalance", 2),
+            new StatusCountRow(TransactionType.Withdraw, TransactionStatus.Failed, "AccountInactive", 2),
+            new StatusCountRow(TransactionType.Withdraw, TransactionStatus.Succeeded, null, 5)
+        ]);
+
+        var result = await _service.GetStatusReportAsync(new ReportRangeQuery(), CancellationToken.None);
+
+        var report = result.Value!;
+        Assert.Equal(12, report.TotalCount);
+        Assert.Equal(5, report.SucceededCount);
+        Assert.Equal(7, report.FailedCount);
+        Assert.Equal(
+            [
+                new TypeStatusResponse(TransactionType.Deposit, 0, 0),
+                new TypeStatusResponse(TransactionType.Withdraw, 5, 3),
+                new TypeStatusResponse(TransactionType.Transfer, 0, 4)
+            ],
+            report.ByType);
+        Assert.Equal(
+            [
+                new FailureReasonResponse("InsufficientBalance", 3),
+                new FailureReasonResponse("AccountInactive", 2),
+                new FailureReasonResponse("BalanceLimitExceeded", 2)
+            ],
+            report.FailureReasons);
+    }
+
+    [Fact]
     public async Task EveryReport_InvalidRange_ReturnsValidationError_WithoutQuerying()
     {
         var accountId = AddAccount();
@@ -85,9 +119,11 @@ public class ReportServiceTests
 
         var summary = await _service.GetSummaryAsync(new ReportSummaryQuery(Day, Day), CancellationToken.None);
         var account = await _service.GetAccountReportAsync(accountId, range, CancellationToken.None);
+        var status = await _service.GetStatusReportAsync(range, CancellationToken.None);
 
         Assert.Equal(ErrorType.Validation, summary.Error!.Type);
         Assert.Equal(ErrorType.Validation, account.Error!.Type);
+        Assert.Equal(ErrorType.Validation, status.Error!.Type);
         Assert.Equal(0, _reports.CallCount);
     }
 
@@ -103,6 +139,9 @@ public class ReportServiceTests
         AssertUtcRangePassed(from, to);
 
         await _service.GetAccountReportAsync(accountId, range, CancellationToken.None);
+        AssertUtcRangePassed(from, to);
+
+        await _service.GetStatusReportAsync(range, CancellationToken.None);
         AssertUtcRangePassed(from, to);
     }
 

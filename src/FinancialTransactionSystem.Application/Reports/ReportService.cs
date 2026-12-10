@@ -96,6 +96,41 @@ public class ReportService : IReportService
             totalIn - totalOut));
     }
 
+    public async Task<Result<StatusReportResponse>> GetStatusReportAsync(
+        ReportRangeQuery query, CancellationToken cancellationToken)
+    {
+        var utcQuery = query with { From = query.From.AsUtc(), To = query.To.AsUtc() };
+
+        var validation = await _rangeValidator.ValidateAsync(utcQuery, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return Result<StatusReportResponse>.Failure(Error.Validation(validation));
+        }
+
+        var rows = await _reports.GetStatusCountsAsync(utcQuery.From, utcQuery.To, cancellationToken);
+
+        var byType = Enum.GetValues<TransactionType>()
+            .Select(type => new TypeStatusResponse(
+                type,
+                CountOf(rows.Where(row => row.Type == type), TransactionStatus.Succeeded),
+                CountOf(rows.Where(row => row.Type == type), TransactionStatus.Failed)))
+            .ToList();
+
+        var failureReasons = rows
+            .Where(row => row.Status == TransactionStatus.Failed)
+            .GroupBy(row => row.FailureCode!)
+            .Select(group => new FailureReasonResponse(group.Key, group.Sum(row => row.Count)))
+            .OrderByDescending(reason => reason.Count)
+            .ThenBy(reason => reason.FailureCode, StringComparer.Ordinal)
+            .ToList();
+
+        var succeeded = CountOf(rows, TransactionStatus.Succeeded);
+        var failed = CountOf(rows, TransactionStatus.Failed);
+
+        return Result<StatusReportResponse>.Success(new StatusReportResponse(
+            utcQuery.From, utcQuery.To, succeeded + failed, succeeded, failed, byType, failureReasons));
+    }
+
     private static ReportPeriodResponse ToPeriod(DateOnly periodStart, IReadOnlyList<PeriodTotalRow> rows)
     {
         var deposits = rows.Where(row => row.Type == TransactionType.Deposit).ToList();
@@ -110,5 +145,10 @@ public class ReportService : IReportService
             withdrawals.Sum(row => row.Amount),
             transfers.Sum(row => row.Count),
             transfers.Sum(row => row.Amount));
+    }
+
+    private static long CountOf(IEnumerable<StatusCountRow> rows, TransactionStatus status)
+    {
+        return rows.Where(row => row.Status == status).Sum(row => row.Count);
     }
 }
