@@ -1,6 +1,6 @@
-# Sorgu Performansı Ölçümleri
+# Performans Ölçümleri
 
-## Ortam ve yöntem
+## Sorgu ölçümleri: ortam ve yöntem
 
 - İşlemci: AMD Ryzen 5 7500F (6 çekirdek, 12 iş parçacığı), 16 GB RAM. Docker'a 12 CPU ve yaklaşık 7,6 GB bellek ayrılmış.
 - PostgreSQL 18.7, varsayılan ayarlar (`shared_buffers` 128 MB, `work_mem` 4 MB, `random_page_cost` 4, JIT açık, sorgu başına en fazla 2 paralel işçi).
@@ -8,7 +8,7 @@
 - Ölçümden önce `VACUUM (ANALYZE)` ve `ANALYZE` çalıştırıldı.
 - Geçmiş sorgularında, API'ye istek atılırken PostgreSQL günlüğüne düşen SQL aynı parametrelerle (`PREPARE`/`EXECUTE`) `EXPLAIN (ANALYZE, BUFFERS)` altında çalıştırıldı. Rapor sorgularında SQL EF Core günlüğünden alındı ve parametreler sabit değerlerle değiştirildi.
 - Her sorgu 6 kez çalıştırıldı, ilki atıldı; tablolarda kalan 5 ölçümün medyanı var.
-- Süreler yalnızca veritabanı yürütme süresidir (ağ, EF Core ve JSON dönüşümü hariç). Tek kullanıcılı ölçümdür, yük testi değildir.
+- Süreler yalnızca veritabanı yürütme süresidir (ağ, EF Core ve JSON dönüşümü hariç). Tek kullanıcılı ölçümdür; eşzamanlı yük için aşağıdaki "Yük testi" bölümüne bakın.
 
 ## İşlem geçmişi
 
@@ -106,4 +106,114 @@ Script boş olmayan bir veritabanında hata verip durur. İşiniz bitince yalnı
 
 ```powershell
 docker compose -p fts-perf down -v
+```
+
+## Yük testi
+
+### Yöntem
+
+- Yük üreteci: Docker içinde k6 2.4.0 (`load/load-test.js`), API ile aynı Docker ağında. Sorgu ölçümleriyle aynı makine.
+- Ortam: `load/run-load-test.ps1` geçici `fts-load` Compose projesini Production modunda kurar, `bulk-data.sql` yükler ve işi bitince siler.
+- Sanal kullanıcılar yanıtı bekleyip hemen yeni istek atar (bekleme süresi yoktur).
+- Kademeler 60 sn (B2: 48 sn). Tüm set iki kez çalıştırıldı; tablolarda `1. koşu / 2. koşu` yazılıdır. İşlem tablosu iki koşu boyunca yaklaşık 1,0 milyondan 2,1 milyon satıra büyüdü.
+- Her kademeden sonra API yeniden başlatılır; her kademe yeni bir süreç ve boş bir bağlantı havuzuyla başlar. Bu yüzden en yüksek gecikmeler, yeni başlayan sürecin ısınmasını da içerir. Koşu başındaki 30 sn'lik ısınma kademesi raporlanmamıştır.
+
+| Senaryo | İçerik |
+|---|---|
+| A, dağıtık | 1.998 hesap; %60 yazma (yatırma 20, çekme 15, transfer 25), %40 okuma (hesap 20, geçmiş 15, işlem 5). Çekmelerin %5'i bilerek yetersiz bakiye; yazmaların %3'ü aynı anahtarla tekrar. |
+| B1, tek yoğun hesap | Tüm yazmalar aynı hesaba; transferler iki yönlü, karşı hesap rastgele. |
+| B2, tutulan kilit | B1 yükü sürerken ayrı bir oturum hesap satırını 6 saniyenin 5'inde kilitli tutar. `409` alan istek 1 sn sonra aynı anahtarla en fazla 5 kez tekrar dener. |
+| C, sınır denemesi | A karışımı, 200 kullanıcı. |
+
+### Throughput ve gecikme
+
+Süreler ms'dir. B senaryolarında yalnızca yazma vardır. Bu bölümdeki tam koşu, bağlantı havuzu Npgsql varsayılanındayken (100) yapıldı; havuz sınırı sonrası ölçümler "Bağlantı havuzu sınırı" başlığındadır.
+
+| Kademe (kullanıcı) | İstek/sn | Okuma p50 | Okuma p95 | Okuma p99 | Yazma p50 | Yazma p95 | Yazma p99 |
+|---|---|---|---|---|---|---|---|
+| A (10) | 2.375 / 2.565 | 1,8 / 1,6 | 4,5 / 4,0 | 6,5 / 5,2 | 5,0 / 4,8 | 8,6 / 7,3 | 12 / 9 |
+| A (50) | 3.304 / 3.601 | 7,6 / 7,0 | 18 / 16 | 26 / 24 | 17 / 16 | 33 / 29 | 48 / 42 |
+| A (100) | 3.671 / 3.442 | 14 / 15 | 32 / 33 | 44 / 45 | 32 / 34 | 58 / 61 | 75 / 77 |
+| C (200) | 3.717 / 3.314 | 33 / 38 | 77 / 91 | 97 / 116 | 59 / 65 | 100 / 120 | 128 / 153 |
+| B1 (10) | 339 / 322 | – | – | – | 9,3 / 9,8 | 82 / 92 | 582 / 560 |
+| B1 (50) | 214 / 218 | – | – | – | 137 / 137 | 783 / 772 | 1.295 / 1.242 |
+| B1 (100) | 200 / 204 | – | – | – | 347 / 340 | 1.472 / 1.456 | 2.280 / 2.344 |
+| B2 (20) | 68 / 86 | – | – | – | 8,8 / 9,3 | 1.605 / 1.006 | 4.971 / 5.043 |
+
+### HTTP durumları ve tutarlılık
+
+| Kademe | `200` | `201` | `409` | `422` | `500` / diğer |
+|---|---|---|---|---|---|
+| A (10) | 56.376 / 60.613 | 85.025 / 92.150 | 0 | 1.082 / 1.142 | 0 |
+| A (50) | 77.764 / 85.086 | 118.966 / 129.391 | 0 | 1.529 / 1.617 | 0 |
+| A (100) | 86.526 / 81.360 | 132.031 / 123.680 | 0 | 1.715 / 1.538 | 0 |
+| C (200) | 88.008 / 78.326 | 133.429 / 119.146 | 0 | 1.697 / 1.501 | 0 |
+| B1 (10) | – | 20.332 / 19.308 | 0 | – | 0 |
+| B1 (50) | – | 12.907 / 13.112 | 0 | – | 0 |
+| B1 (100) | – | 12.064 / 12.284 | 0 | – | 0 |
+| B2 (20) | – | 3.096 / 4.444 | 155 / 135 | – | 0 |
+
+İki koşunun tüm kademelerinde (`load/verify.sql`):
+
+- Her hesabın bakiyesi `Succeeded` hareketlerinin toplamına eşit.
+- Toplam para = kademe öncesi toplam + yatırmalar − çekmeler.
+- Negatif bakiye yok, deadlock sayısı 0.
+- Yeni `Succeeded` ve `Failed` satır sayıları, benzersiz anahtarlı `201` ve `422` sayılarına birebir eşit. Tekrar gönderilen istekler (kademe başına yaklaşık 2.500–4.000) satır eklemedi ve ilk yanıttaki işlemi döndürdü.
+- `409` alan istekler satır bırakmadı. B2'de 2. koşuda bir istek 5 yeniden denemeden sonra da `409` aldı; diğerlerinin tümü aynı anahtarla sonunda `201` aldı.
+
+### Kaynak kullanımı
+
+`docker stats` örnekleri; CPU'da %100 bir mantıksal çekirdektir. İki koşunun yaklaşık aralığı verilmiştir.
+
+| Kademe | API CPU (ort.) | API bellek (en çok) | DB CPU (ort.) | k6 CPU (ort.) | DB bağlantısı (en çok) |
+|---|---|---|---|---|---|
+| A (10) | %410–425 | 150 MB | %220–225 | %68 | 10 |
+| A (50) | %470–490 | 235 MB | %335–345 | %83 | 50 |
+| A (100) | %490–495 | 236 MB | %355–360 | %82–84 | **100** |
+| C (200) | %510–525 | 248 MB | %350–355 | %83–85 | **100** |
+| B1 (10–100) | %85–120 | 180 MB | %90–205 | %9–13 | 10–**100** |
+
+DB konteynerinin belleği test boyunca 260 MB'den 960 MB'ye çıktı (veri büyüdükçe dolan dosya önbelleği dahil).
+
+### Bulgular
+
+1. **API, PostgreSQL'in tüm bağlantılarını tüketebiliyordu (giderildi).** Npgsql havuzunun varsayılan üst sınırı 100, PostgreSQL'in `max_connections` değeri de 100. 100 ve üzeri eşzamanlı istekte havuz doluyor ve boşta kalan bağlantıları bir süre elinde tutuyor; deneme koşusunda yönetici `psql` oturumu `too many clients` hatasıyla reddedildi. Aynı veritabanına migration, yedekleme, izleme veya ikinci bir API kopyası bağlanamaz; başka bir istemci bağlantı tutarken API de hata verebilir. Testte yük altında API dışında bağlanan olmadığı ve havuz beklemeleri 15 saniyelik zaman aşımına ulaşmadığı için `500` görülmedi. `compose.yaml` bağlantı dizesine `Maximum Pool Size=80` eklendi (aşağıda).
+2. **200 kullanıcı kırılma noktası değil, doyma noktasıdır.** İstek/sn artmıyor, gecikme yaklaşık iki katına çıkıyor; fazla istekler havuzda bekliyor, hata üretmiyor.
+3. **Tek hesaba yazma sıraya girer.** Throughput yaklaşık 330 istek/sn'de kalıyor ve eşzamanlılık arttıkça 200'e düşüyor; veritabanı CPU'su da artıyor (olası neden, satır kilidi kuyruğundaki oturumların yönetim maliyeti).
+4. **3 saniyelik `lock_timeout` toplam bekleme sınırı değildir.** B1'de en uzun yazma 5,5 sn sürdü ve hiç `409` üretilmedi. PostgreSQL bu süreyi her kilit bekleyişine ayrı uygular; kuyruktaki bir istek birden çok kez bekleyebilir. `409` yalnızca kilit tek seferde 3 sn'den uzun tutulduğunda (B2) görüldü.
+5. **Log gürültüsü:** Doğru biçimde `409`'a çevrilen her kilit zaman aşımı için EF Core iki adet `Error` düzeyinde log yazıyor (B2'de 310 ve 270 satır). Gerçek hataları ayırt etmeyi zorlaştırır.
+
+### Bağlantı havuzu sınırı: önce / sonra
+
+`compose.yaml` içindeki bağlantı dizesine `Maximum Pool Size=80` eklendi; PostgreSQL'in 100 bağlantısından 20'si migration ve yönetim için boşta kalır. 100 ve 200 kullanıcılık dağıtık yük kademeleri değişiklikten önce ve sonra, aynı oturumda, aynı koşullarda (her seferinde sıfırdan kurulan 1 milyon satırlık veritabanı, ikişer koşu) ölçüldü. Yük sürerken yaklaşık her 2 saniyede bir ayrı bir `psql` oturumu açılmaya çalışıldı.
+
+| Ölçüm (1. / 2. koşu) | 100 kullanıcı, önce (100) | 100 kullanıcı, sonra (80) | 200 kullanıcı, önce (100) | 200 kullanıcı, sonra (80) |
+|---|---|---|---|---|
+| Reddedilen `psql` / deneme | 21/30, 21/30 | 0/30, 0/30 | 30/30, 30/30 | 0/30, 0/30 |
+| Yük bitince `psql` | reddedildi | bağlandı | reddedildi | bağlandı |
+| DB bağlantısı (en çok) | 100 | 80 | 100 | 80 |
+| İstek/sn | 3.413 / 3.218 | 3.530 / 3.474 | 3.267 / 3.424 | 3.023 / 3.497 |
+| Okuma p95 (ms) | 35 / 37 | 34 / 36 | 88 / 84 | 103 / 88 |
+| Okuma p99 (ms) | 49 / 55 | 47 / 52 | 109 / 105 | 139 / 110 |
+| Yazma p95 (ms) | 65 / 72 | 60 / 64 | 115 / 109 | 124 / 101 |
+| Yazma p99 (ms) | 84 / 110 | 77 / 90 | 144 / 138 | 164 / 124 |
+| `500` / diğer | 0 | 0 | 0 | 0 |
+| Tutarlılık | tamam | tamam | tamam | tamam |
+
+Throughput ve gecikme farkları koşudan koşuya değişim aralığındadır; bu ölçümde sınırın ölçülebilir bir performans maliyeti görülmedi. 80'i aşan eşzamanlı istekler havuzda boş bağlantı bekler; bekleme 15 saniyeyi (Npgsql varsayılanı) aşarsa istek hata alır, bu testte aşılmadı.
+
+Sınır yalnızca Compose ortamındadır. API başka biçimde dağıtılırsa bağlantı dizesinde ayrıca verilmelidir; birden fazla API kopyası çalışacaksa toplam havuz sunucu sınırının altında kalmalıdır.
+
+### Sınırlar
+
+- API, veritabanı ve k6 aynı makinede aynı işlemciyi paylaştı (A ve C'de toplam yaklaşık 7–10 mantıksal çekirdek, 12 çekirdeğin). Sonuçlar üretim kapasitesi değildir.
+- Kapalı yük modeli: sunucu yavaşlayınca istek hızı da düşer, bu gecikmeleri olduğundan iyi gösterebilir.
+- Kademeler 60 saniyedir; uzun süreli (dayanıklılık) davranış ölçülmedi.
+
+### Tekrarlama
+
+Docker çalışırken depo kökünden (yaklaşık 20 dakika, geçici ortamı kendisi kurup siler). Yalnızca bazı kademeler için `-StagePattern "A-mixed-100|C-mixed-200"` eklenebilir:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File load\run-load-test.ps1
 ```
