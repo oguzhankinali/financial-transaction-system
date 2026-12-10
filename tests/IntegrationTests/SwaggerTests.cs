@@ -43,6 +43,47 @@ public class SwaggerTests : IntegrationTestBase
         Assert.True(responses.TryGetProperty("409", out _));
     }
 
+    [Fact]
+    public async Task Development_RequiresToken_OnEveryOperationExceptLogin()
+    {
+        var paths = (await GetDocumentAsync()).RootElement.GetProperty("paths");
+
+        var operations = paths.EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject()
+                .Select(operation => (path.Name, Secured: operation.Value.TryGetProperty("security", out _))))
+            .ToList();
+
+        Assert.Equal(17, operations.Count);
+        Assert.Equal(["/api/auth/login"], operations.Where(o => !o.Secured).Select(o => o.Name));
+    }
+
+    [Theory]
+    [InlineData("/api/accounts/{id}/deposit")]
+    [InlineData("/api/accounts/{id}/withdraw")]
+    [InlineData("/api/transfers")]
+    public async Task Development_MarksIdempotencyKeyAsRequired(string path)
+    {
+        var parameters = (await GetDocumentAsync()).RootElement
+            .GetProperty("paths").GetProperty(path).GetProperty("post").GetProperty("parameters");
+
+        var header = Assert.Single(parameters.EnumerateArray(), p => p.GetProperty("in").GetString() == "header");
+        Assert.Equal("Idempotency-Key", header.GetProperty("name").GetString());
+        Assert.True(header.GetProperty("required").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Development_NamesQueryParametersInCamelCase()
+    {
+        var parameters = (await GetDocumentAsync()).RootElement
+            .GetProperty("paths").GetProperty("/api/accounts/{id}/transactions").GetProperty("get")
+            .GetProperty("parameters");
+
+        var names = parameters.EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToList();
+        Assert.Contains("minAmount", names);
+        Assert.Contains("sortBy", names);
+        Assert.Contains("pageSize", names);
+    }
+
     [Theory]
     [InlineData("Production")]
     [InlineData("Testing")]
@@ -54,5 +95,13 @@ public class SwaggerTests : IntegrationTestBase
         var response = await client.GetAsync("/swagger/v1/swagger.json", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private async Task<JsonDocument> GetDocumentAsync()
+    {
+        using var factory = Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var client = factory.CreateAnonymousClient();
+
+        return JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json", Ct));
     }
 }

@@ -1,6 +1,7 @@
 using FinancialTransactionSystem.Api.Constants;
 using FinancialTransactionSystem.Api.Errors;
 using FinancialTransactionSystem.Api.Security;
+using FinancialTransactionSystem.Api.Swagger;
 using FinancialTransactionSystem.Application;
 using FinancialTransactionSystem.Infrastructure;
 using System.Text.Json.Serialization;
@@ -35,10 +36,8 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT"
     });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-    });
+    options.OperationFilter<ApiOperationFilter>();
+    options.DescribeAllParametersInCamelCase();
 });
 
 builder.Services
