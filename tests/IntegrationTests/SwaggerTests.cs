@@ -85,6 +85,19 @@ public class SwaggerTests : IntegrationTestBase
     }
 
     [Theory]
+    [InlineData("LoginResponse", "accessToken")]
+    [InlineData("TransactionResponse", "failureCode")]
+    [InlineData("AccountResponsePagedResult", "items")]
+    public async Task Development_MarksResponsePropertiesAsRequired(string schemaName, string property)
+    {
+        var schema = (await GetDocumentAsync()).RootElement
+            .GetProperty("components").GetProperty("schemas").GetProperty(schemaName);
+
+        var required = schema.GetProperty("required").EnumerateArray().Select(name => name.GetString());
+        Assert.Contains(property, required);
+    }
+
+    [Theory]
     [InlineData("Production")]
     [InlineData("Testing")]
     public async Task OutsideDevelopment_DoesNotExposeSwagger(string environment)

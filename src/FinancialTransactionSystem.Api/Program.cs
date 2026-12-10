@@ -37,6 +37,8 @@ builder.Services.AddSwaggerGen(options =>
         BearerFormat = "JWT"
     });
     options.OperationFilter<ApiOperationFilter>();
+    options.SupportNonNullableReferenceTypes();
+    options.SchemaFilter<RequiredResponsePropertiesFilter>();
     options.DescribeAllParametersInCamelCase();
 });
 
