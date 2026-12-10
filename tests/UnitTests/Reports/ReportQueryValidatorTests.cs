@@ -8,6 +8,7 @@ public class ReportQueryValidatorTests
     private static readonly DateTime Day = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
 
     private readonly ReportSummaryQueryValidator _summaryValidator = new();
+    private readonly ReportRangeQueryValidator _rangeValidator = new();
 
     public static TheoryData<ReportSummaryQuery> ValidSummaryQueries => new()
     {
@@ -28,6 +29,14 @@ public class ReportQueryValidatorTests
         { new ReportSummaryQuery(Day, Day.AddDays(1), (ReportPeriod)99), "Period", ErrorCodes.InvalidValue }
     };
 
+    public static TheoryData<ReportRangeQuery> ValidRangeQueries => new()
+    {
+        new ReportRangeQuery(),
+        new ReportRangeQuery(From: Day),
+        new ReportRangeQuery(To: Day),
+        new ReportRangeQuery(Day, Day.AddYears(10))
+    };
+
     [Theory]
     [MemberData(nameof(ValidSummaryQueries))]
     public void Summary_AcceptsValidQuery(ReportSummaryQuery query)
@@ -45,4 +54,19 @@ public class ReportQueryValidatorTests
         Assert.Equal(code, error.ErrorCode);
     }
 
+    [Theory]
+    [MemberData(nameof(ValidRangeQueries))]
+    public void Range_AcceptsValidQuery(ReportRangeQuery query)
+    {
+        Assert.True(_rangeValidator.Validate(query).IsValid);
+    }
+
+    [Fact]
+    public void Range_RejectsEmptyRange()
+    {
+        var error = Assert.Single(_rangeValidator.Validate(new ReportRangeQuery(Day, Day)).Errors);
+
+        Assert.Equal("To", error.PropertyName);
+        Assert.Equal(ErrorCodes.OutOfRange, error.ErrorCode);
+    }
 }

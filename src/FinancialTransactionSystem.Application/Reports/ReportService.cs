@@ -1,4 +1,5 @@
 using FinancialTransactionSystem.Application.Abstractions;
+using FinancialTransactionSystem.Application.Accounts;
 using FinancialTransactionSystem.Application.Common;
 using FinancialTransactionSystem.Domain.Enums;
 using FluentValidation;
@@ -8,13 +9,20 @@ namespace FinancialTransactionSystem.Application.Reports;
 public class ReportService : IReportService
 {
     private readonly IReportRepository _reports;
+    private readonly IAccountRepository _accounts;
     private readonly IValidator<ReportSummaryQuery> _summaryValidator;
+    private readonly IValidator<ReportRangeQuery> _rangeValidator;
 
     public ReportService(
-        IReportRepository reports, IValidator<ReportSummaryQuery> summaryValidator)
+        IReportRepository reports,
+        IAccountRepository accounts,
+        IValidator<ReportSummaryQuery> summaryValidator,
+        IValidator<ReportRangeQuery> rangeValidator)
     {
         _reports = reports;
+        _accounts = accounts;
         _summaryValidator = summaryValidator;
+        _rangeValidator = rangeValidator;
     }
 
     public async Task<Result<ReportSummaryResponse>> GetSummaryAsync(
@@ -43,6 +51,49 @@ public class ReportService : IReportService
 
         return Result<ReportSummaryResponse>.Success(new ReportSummaryResponse(
             from, to, utcQuery.Period, inflow, outflow, inflow - outflow, periods));
+    }
+
+    public async Task<Result<AccountReportResponse>> GetAccountReportAsync(
+        long accountId, ReportRangeQuery query, CancellationToken cancellationToken)
+    {
+        var utcQuery = query with { From = query.From.AsUtc(), To = query.To.AsUtc() };
+
+        var validation = await _rangeValidator.ValidateAsync(utcQuery, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return Result<AccountReportResponse>.Failure(Error.Validation(validation));
+        }
+
+        if (!await _accounts.ExistsAsync(accountId, cancellationToken))
+        {
+            return Result<AccountReportResponse>.Failure(AccountErrors.NotFound);
+        }
+
+        var rows = await _reports.GetAccountFlowsAsync(accountId, utcQuery.From, utcQuery.To, cancellationToken);
+
+        var deposits = rows.Where(row => row.Type == TransactionType.Deposit).ToList();
+        var withdrawals = rows.Where(row => row.Type == TransactionType.Withdraw).ToList();
+        var incoming = rows.Where(row => row.Type == TransactionType.Transfer && row.IsIncoming).ToList();
+        var outgoing = rows.Where(row => row.Type == TransactionType.Transfer && !row.IsIncoming).ToList();
+
+        var totalIn = deposits.Sum(row => row.Amount) + incoming.Sum(row => row.Amount);
+        var totalOut = withdrawals.Sum(row => row.Amount) + outgoing.Sum(row => row.Amount);
+
+        return Result<AccountReportResponse>.Success(new AccountReportResponse(
+            accountId,
+            utcQuery.From,
+            utcQuery.To,
+            deposits.Sum(row => row.Count),
+            deposits.Sum(row => row.Amount),
+            withdrawals.Sum(row => row.Count),
+            withdrawals.Sum(row => row.Amount),
+            incoming.Sum(row => row.Count),
+            incoming.Sum(row => row.Amount),
+            outgoing.Sum(row => row.Count),
+            outgoing.Sum(row => row.Amount),
+            totalIn,
+            totalOut,
+            totalIn - totalOut));
     }
 
     private static ReportPeriodResponse ToPeriod(DateOnly periodStart, IReadOnlyList<PeriodTotalRow> rows)

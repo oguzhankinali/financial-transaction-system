@@ -6,4 +6,7 @@ public interface IReportService
 {
     Task<Result<ReportSummaryResponse>> GetSummaryAsync(
         ReportSummaryQuery query, CancellationToken cancellationToken);
+
+    Task<Result<AccountReportResponse>> GetAccountReportAsync(
+        long accountId, ReportRangeQuery query, CancellationToken cancellationToken);
 }

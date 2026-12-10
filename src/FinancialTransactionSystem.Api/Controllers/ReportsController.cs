@@ -31,6 +31,17 @@ public class ReportsController : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : Fail(result.Error!);
     }
 
+    [HttpGet("accounts/{id}")]
+    [ProducesResponseType(typeof(AccountReportResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAccountReport(
+        long id, [FromQuery] ReportRangeQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _reportService.GetAccountReportAsync(id, query, cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value) : Fail(result.Error!);
+    }
+
     private IActionResult Fail(Error error)
     {
         return _problems.ErrorResult(HttpContext, error);

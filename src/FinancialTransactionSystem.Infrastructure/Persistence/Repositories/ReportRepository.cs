@@ -1,5 +1,6 @@
 using FinancialTransactionSystem.Application.Abstractions;
 using FinancialTransactionSystem.Application.Reports;
+using FinancialTransactionSystem.Domain.Entities;
 using FinancialTransactionSystem.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +39,18 @@ public class ReportRepository : IReportRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<AccountFlowRow>> GetAccountFlowsAsync(
+        long accountId, DateTime? from, DateTime? to, CancellationToken cancellationToken)
+    {
+        return await CreatedBetween(from, to)
+            .Where(t => t.Status == TransactionStatus.Succeeded
+                && (t.SourceAccountId == accountId || t.TargetAccountId == accountId))
+            .GroupBy(t => new { t.Type, IsIncoming = t.TargetAccountId == accountId })
+            .Select(group => new AccountFlowRow(
+                group.Key.Type, group.Key.IsIncoming, group.LongCount(), group.Sum(t => t.Amount)))
+            .ToListAsync(cancellationToken);
+    }
+
     private static string ToDateTruncUnit(ReportPeriod period)
     {
         return period switch
@@ -47,5 +60,22 @@ public class ReportRepository : IReportRepository
             ReportPeriod.Month => "month",
             _ => throw new ArgumentOutOfRangeException(nameof(period), period, null)
         };
+    }
+
+    private IQueryable<Transaction> CreatedBetween(DateTime? from, DateTime? to)
+    {
+        var transactions = _dbContext.Transactions.AsNoTracking();
+
+        if (from is { } start)
+        {
+            transactions = transactions.Where(t => t.CreatedAt >= start);
+        }
+
+        if (to is { } end)
+        {
+            transactions = transactions.Where(t => t.CreatedAt < end);
+        }
+
+        return transactions;
     }
 }

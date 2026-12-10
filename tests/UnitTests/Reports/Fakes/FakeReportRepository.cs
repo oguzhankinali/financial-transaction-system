@@ -7,6 +7,8 @@ public class FakeReportRepository : IReportRepository
 {
     public List<PeriodTotalRow> PeriodTotals { get; } = new();
 
+    public List<AccountFlowRow> AccountFlows { get; } = new();
+
     public int CallCount { get; private set; }
 
     public DateTime? From { get; private set; }
@@ -18,6 +20,13 @@ public class FakeReportRepository : IReportRepository
     {
         Record(from, to);
         return Task.FromResult<IReadOnlyList<PeriodTotalRow>>(PeriodTotals);
+    }
+
+    public Task<IReadOnlyList<AccountFlowRow>> GetAccountFlowsAsync(
+        long accountId, DateTime? from, DateTime? to, CancellationToken cancellationToken)
+    {
+        Record(from, to);
+        return Task.FromResult<IReadOnlyList<AccountFlowRow>>(AccountFlows);
     }
 
     private void Record(DateTime? from, DateTime? to)
