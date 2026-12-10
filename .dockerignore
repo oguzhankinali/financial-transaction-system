@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/*.user
+.git/
+.vs/
+.claude/
+.env
+.env.*
+tests/
+database/
+*.md
