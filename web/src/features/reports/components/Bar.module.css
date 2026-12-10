@@ -1,0 +1,10 @@
+.track {
+  width: 120px;
+  height: var(--space-2);
+  background: var(--color-neutral-bg);
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-primary);
+}

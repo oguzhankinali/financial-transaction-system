@@ -7,6 +7,7 @@ import { CustomersPage } from './pages/CustomersPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { MoneyPage } from './pages/MoneyPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { TransactionPage } from './pages/TransactionPage'
 
 const page = (path: string, title: string, element: RouteObject['element']): RouteObject => ({
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           page(paths.history, 'İşlem Geçmişi', <HistoryPage />),
           page('/accounts/:accountId/history', 'İşlem Geçmişi', <HistoryPage />),
           page('/transactions/:transactionId', 'İşlem detayı', <TransactionPage />),
+          page(paths.reports, 'Raporlar', <ReportsPage />),
           { path: '*', element: <Navigate to={paths.customers} replace /> },
         ],
       },

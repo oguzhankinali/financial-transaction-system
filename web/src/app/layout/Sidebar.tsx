@@ -9,6 +9,7 @@ export function Sidebar() {
     { to: paths.customers, label: 'Müşteriler' },
     ...(canWrite ? [{ to: paths.money, label: 'Para İşlemleri' }] : []),
     { to: paths.history, label: 'İşlem Geçmişi' },
+    { to: paths.reports, label: 'Raporlar' },
   ]
 
   return (

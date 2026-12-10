@@ -1,0 +1,19 @@
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.item {
+  min-width: 180px;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.value {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
