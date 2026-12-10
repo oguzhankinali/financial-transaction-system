@@ -34,7 +34,7 @@ p {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-link);
 }
 
 button,
@@ -46,7 +46,8 @@ select {
 input,
 select {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  height: var(--control-height);
+  padding: 0 var(--space-3);
   border: var(--border);
   border-radius: var(--radius);
   background: var(--color-surface);

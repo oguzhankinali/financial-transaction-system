@@ -6,6 +6,7 @@
   --color-text-muted: #5b6675;
   --color-primary: #1d4ed8;
   --color-primary-hover: #1e40af;
+  --color-link: #1d4ed8;
   --color-on-primary: #ffffff;
   --color-success-bg: #e7f3ec;
   --color-success-text: #1f6b3b;
@@ -24,4 +25,6 @@
   --border: 1px solid var(--color-border);
   --radius: 6px;
   --sidebar-width: 200px;
+  --header-height: 60px;
+  --control-height: 38px;
 }

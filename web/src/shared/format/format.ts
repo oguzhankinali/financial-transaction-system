@@ -1,10 +1,12 @@
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' })
 const count = new Intl.NumberFormat('tr-TR')
-const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeZone: 'UTC' })
+const dayParts = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' } as const
+const date = new Intl.DateTimeFormat('tr-TR', dayParts)
 const dateTime = new Intl.DateTimeFormat('tr-TR', {
-  dateStyle: 'short',
-  timeStyle: 'medium',
-  timeZone: 'UTC',
+  ...dayParts,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
 })
 
 export const formatMoney = (value: number) => money.format(value)
