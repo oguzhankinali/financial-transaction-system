@@ -26,6 +26,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddJwtAuthentication();
 builder.Services.AddLoginRateLimit();
+builder.Services.AddWebCors(builder.Configuration);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -60,6 +61,7 @@ app.UseRequestLocalization(options => options
     .AddSupportedCultures(LocalizationConstants.SupportedCultures)
     .AddSupportedUICultures(LocalizationConstants.SupportedCultures));
 
+app.UseCors(CorsConstants.PolicyName);
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
