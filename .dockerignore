@@ -8,4 +8,5 @@
 .env.*
 tests/
 database/
+load/
 *.md
