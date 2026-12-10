@@ -45,11 +45,25 @@ services:
       Jwt__SigningKey: ${Jwt__SigningKey:-}
       Seed__OperatorPassword: ${Seed__OperatorPassword:-}
       Seed__ViewerPassword: ${Seed__ViewerPassword:-}
+      # Only the web app served below may call the API from a browser.
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-5173}
+      Cors__AllowedOrigins__1: http://127.0.0.1:${WEB_PORT:-5173}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-8080}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:80"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

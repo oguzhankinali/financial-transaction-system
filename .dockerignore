@@ -9,4 +9,5 @@
 tests/
 database/
 load/
+web/
 *.md
