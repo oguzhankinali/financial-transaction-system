@@ -87,6 +87,25 @@ public class TransactionHistoryTests : IntegrationTestBase
         Assert.Equal(2, page.PageSize);
     }
 
+    [Theory]
+    [InlineData("sortBy=createdAt&sortDir=asc", new long[] { 1, 2, 3, 4, 5 })]
+    [InlineData("sortBy=createdAt&sortDir=desc", new long[] { 5, 4, 3, 2, 1 })]
+    [InlineData("sortBy=amount&sortDir=asc", new long[] { 4, 2, 3, 1, 5 })]
+    [InlineData("sortBy=amount&sortDir=desc", new long[] { 5, 1, 3, 2, 4 })]
+    public async Task Get_PageByPage_KeepsTheOrderAcrossIncomingAndOutgoingRows(
+        string sorting, long[] expectedIds)
+    {
+        await SeedAsync();
+
+        var ids = new List<long>();
+        for (var pageNumber = 1; pageNumber <= expectedIds.Length; pageNumber++)
+        {
+            ids.AddRange(Ids(await GetPageAsync(_accountId, $"{sorting}&page={pageNumber}&pageSize=1")));
+        }
+
+        Assert.Equal(expectedIds, ids);
+    }
+
     [Fact]
     public async Task Get_FilteredAndPaged_CountsOnlyMatchingRows()
     {
