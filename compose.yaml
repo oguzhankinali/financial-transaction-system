@@ -40,7 +40,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Production}
       PGGSSENCMODE: disable
-      ConnectionStrings__Default: "Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password='${POSTGRES_PASSWORD}'"
+      # The pool stays below PostgreSQL's max_connections (100), leaving room for migrations and administration.
+      ConnectionStrings__Default: "Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password='${POSTGRES_PASSWORD}';Maximum Pool Size=80"
       Jwt__SigningKey: ${Jwt__SigningKey:-}
       Seed__OperatorPassword: ${Seed__OperatorPassword:-}
       Seed__ViewerPassword: ${Seed__ViewerPassword:-}
