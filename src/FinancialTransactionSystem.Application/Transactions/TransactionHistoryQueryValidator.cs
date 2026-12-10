@@ -18,8 +18,7 @@ public class TransactionHistoryQueryValidator : AbstractValidator<TransactionHis
         RuleFor(query => query.SortBy).IsInEnum().WithErrorCode(ErrorCodes.InvalidValue);
         RuleFor(query => query.SortDir).IsInEnum().WithErrorCode(ErrorCodes.InvalidValue);
 
-        RuleFor(query => query.To)
-            .Must((query, to) => !(to <= query.From)).WithErrorCode(ErrorCodes.OutOfRange);
+        RuleFor(query => query.To).ValidRangeEnd((TransactionHistoryQuery query) => query.From);
 
         RuleFor(query => query.MinAmount)
             .GreaterThanOrEqualTo(0m).WithErrorCode(ErrorCodes.OutOfRange)

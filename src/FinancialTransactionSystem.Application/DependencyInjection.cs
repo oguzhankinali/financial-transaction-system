@@ -1,6 +1,7 @@
 using FinancialTransactionSystem.Application.Accounts;
 using FinancialTransactionSystem.Application.Auth;
 using FinancialTransactionSystem.Application.Customers;
+using FinancialTransactionSystem.Application.Reports;
 using FinancialTransactionSystem.Application.Transactions;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<ITransactionQueryService, TransactionQueryService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<UserSeeder>();
         return services;

@@ -33,7 +33,7 @@ public class TransactionQueryService : ITransactionQueryService
     public async Task<Result<PagedResult<TransactionResponse>>> ListByAccountAsync(
         long accountId, TransactionHistoryQuery query, CancellationToken cancellationToken)
     {
-        var utcQuery = query with { From = AsUtc(query.From), To = AsUtc(query.To) };
+        var utcQuery = query with { From = query.From.AsUtc(), To = query.To.AsUtc() };
 
         var validation = await _queryValidator.ValidateAsync(utcQuery, cancellationToken);
         if (!validation.IsValid)
@@ -48,16 +48,5 @@ public class TransactionQueryService : ITransactionQueryService
 
         var page = await _transactions.GetPageByAccountAsync(accountId, utcQuery, cancellationToken);
         return Result<PagedResult<TransactionResponse>>.Success(page);
-    }
-
-    // Model binding already converts values with an offset to UTC; values without one are read as UTC.
-    private static DateTime? AsUtc(DateTime? value)
-    {
-        if (value is { Kind: DateTimeKind.Local } local)
-        {
-            return local.ToUniversalTime();
-        }
-
-        return value is null ? null : DateTime.SpecifyKind(value.Value, DateTimeKind.Utc);
     }
 }

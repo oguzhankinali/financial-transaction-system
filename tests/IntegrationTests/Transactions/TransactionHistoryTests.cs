@@ -180,7 +180,6 @@ public class TransactionHistoryTests : IntegrationTestBase
         return page!;
     }
 
-    // Rows are inserted directly so that creation times and amounts, including ties, are exact.
     // Ids follow the insert order, starting at 1.
     private async Task SeedAsync()
     {
@@ -188,26 +187,14 @@ public class TransactionHistoryTests : IntegrationTestBase
         _accountId = (await AccountApi.CreateAsync(Client, customer.Id)).Id;
         _otherAccountId = (await AccountApi.CreateAsync(Client, customer.Id)).Id;
 
-        await InsertAsync(1, "Deposit", null, _accountId, 100m, "2026-03-01");
-        await InsertAsync(2, "Withdraw", _accountId, null, 30m, "2026-03-02");
-        await InsertAsync(3, "Transfer", _accountId, _otherAccountId, 50m, "2026-03-03");
-        await InsertAsync(4, "Transfer", _otherAccountId, _accountId, 20m, "2026-03-03");
-        await InsertAsync(5, "Withdraw", _accountId, null, 100m, "2026-03-04", "InsufficientBalance");
-        await InsertAsync(6, "Deposit", null, _otherAccountId, 500m, "2026-03-05");
-    }
-
-    private Task InsertAsync(
-        int number, string type, long? sourceId, long? targetId, decimal amount, string day, string? failureCode = null)
-    {
-        var status = failureCode is null ? "Succeeded" : "Failed";
-        var createdAt = $"'{day}T00:00:00Z'";
-
-        return Factory.ExecuteAsync(FormattableString.Invariant($"""
-            INSERT INTO "Transactions" ("ReferenceNo", "IdempotencyKey", "RequestHash", "Type", "Status", "Amount",
-                "SourceAccountId", "TargetAccountId", "FailureCode", "CreatedAt", "CompletedAt")
-            VALUES ('TRX-SEED-{number}', 'seed-{number}', 'seed', '{type}', '{status}', {amount},
-                {sourceId?.ToString() ?? "NULL"}, {targetId?.ToString() ?? "NULL"},
-                {(failureCode is null ? "NULL" : $"'{failureCode}'")}, {createdAt}, {createdAt})
-            """));
+        await TransactionSeed.InsertAsync(Factory, 1, "Deposit", null, _accountId, 100m, "2026-03-01T00:00:00Z");
+        await TransactionSeed.InsertAsync(Factory, 2, "Withdraw", _accountId, null, 30m, "2026-03-02T00:00:00Z");
+        await TransactionSeed.InsertAsync(
+            Factory, 3, "Transfer", _accountId, _otherAccountId, 50m, "2026-03-03T00:00:00Z");
+        await TransactionSeed.InsertAsync(
+            Factory, 4, "Transfer", _otherAccountId, _accountId, 20m, "2026-03-03T00:00:00Z");
+        await TransactionSeed.InsertAsync(
+            Factory, 5, "Withdraw", _accountId, null, 100m, "2026-03-04T00:00:00Z", "InsufficientBalance");
+        await TransactionSeed.InsertAsync(Factory, 6, "Deposit", null, _otherAccountId, 500m, "2026-03-05T00:00:00Z");
     }
 }

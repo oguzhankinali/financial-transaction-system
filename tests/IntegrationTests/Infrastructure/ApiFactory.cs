@@ -23,6 +23,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await dbContext.Database.MigrateAsync();
     }
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public async Task ResetDatabaseAsync()
     {
         await ExecuteAsync(
