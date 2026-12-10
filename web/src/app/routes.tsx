@@ -4,8 +4,10 @@ import { RequireOperator, RequireSession } from './guards'
 import { AppLayout } from './layout/AppLayout'
 import { CustomerDetailPage } from './pages/CustomerDetailPage'
 import { CustomersPage } from './pages/CustomersPage'
+import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { MoneyPage } from './pages/MoneyPage'
+import { TransactionPage } from './pages/TransactionPage'
 
 const page = (path: string, title: string, element: RouteObject['element']): RouteObject => ({
   path,
@@ -27,6 +29,9 @@ export const routes: RouteObject[] = [
             element: <RequireOperator />,
             children: [page(paths.money, 'Para İşlemleri', <MoneyPage />)],
           },
+          page(paths.history, 'İşlem Geçmişi', <HistoryPage />),
+          page('/accounts/:accountId/history', 'İşlem Geçmişi', <HistoryPage />),
+          page('/transactions/:transactionId', 'İşlem detayı', <TransactionPage />),
           { path: '*', element: <Navigate to={paths.customers} replace /> },
         ],
       },

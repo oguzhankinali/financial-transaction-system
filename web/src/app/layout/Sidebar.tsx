@@ -8,6 +8,7 @@ export function Sidebar() {
   const items = [
     { to: paths.customers, label: 'Müşteriler' },
     ...(canWrite ? [{ to: paths.money, label: 'Para İşlemleri' }] : []),
+    { to: paths.history, label: 'İşlem Geçmişi' },
   ]
 
   return (
