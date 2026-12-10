@@ -1,0 +1,11 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-4);
+}
+
+.panel {
+  width: 100%;
+  max-width: 340px;
+}
