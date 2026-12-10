@@ -5,6 +5,7 @@ import { login } from '../api/login'
 export function useLogin() {
   return useMutation({
     mutationFn: login,
-    onSuccess: (result, { userName }) => startSession({ ...result, userName }),
+    // Trimmed like the API does, so per-user records are found whatever was typed.
+    onSuccess: (result, { userName }) => startSession({ ...result, userName: userName.trim() }),
   })
 }

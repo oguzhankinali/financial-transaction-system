@@ -27,7 +27,11 @@ export function savePending(operation: PendingOperation) {
   listeners.forEach((listener) => listener())
 }
 
-export function clearPending(userName: string) {
+// With a key, only that request's record is removed: a late answer must not delete a newer one.
+export function clearPending(userName: string, idempotencyKey?: string) {
+  const stored = readPending(userName)
+  if (idempotencyKey && stored && (JSON.parse(stored) as PendingOperation).idempotencyKey !== idempotencyKey) return
+
   sessionStorage.removeItem(storageKey(userName))
   listeners.forEach((listener) => listener())
 }

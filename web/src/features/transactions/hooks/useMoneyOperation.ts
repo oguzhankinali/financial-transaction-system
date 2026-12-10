@@ -20,9 +20,9 @@ export function useMoneyOperation() {
 
   const mutation = useMutation({
     mutationFn: ({ command, idempotencyKey }: PendingOperation) => sendMoneyOperation(command, idempotencyKey),
-    onSuccess: (_, sent) => clearPending(sent.userName),
+    onSuccess: (_, sent) => clearPending(sent.userName, sent.idempotencyKey),
     onError: (error, sent) => {
-      if (!mayHaveBeenApplied(error)) clearPending(sent.userName)
+      if (!mayHaveBeenApplied(error)) clearPending(sent.userName, sent.idempotencyKey)
     },
     // A money movement changes balances, history and reports, so every cached read is stale.
     onSettled: () => void queryClient.invalidateQueries(),
