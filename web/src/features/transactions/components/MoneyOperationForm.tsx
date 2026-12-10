@@ -6,6 +6,7 @@ import { useMoneyOperation } from '../hooks/useMoneyOperation'
 import { emptyMoneyForm, toMoneyCommand, type MoneyFormValues } from '../model/moneyForm'
 import { MoneyFields } from './MoneyFields'
 import { MoneyResult } from './MoneyResult'
+import { PendingOperationNotice } from './PendingOperationNotice'
 
 interface MoneyOperationFormProps {
   initialAccountId: number | null
@@ -20,10 +21,13 @@ export function MoneyOperationForm({ initialAccountId, renderAccountPreview }: M
   const [problem, setProblem] = useState<string | null>(null)
   const operation = useMoneyOperation()
 
+  // The amount is cleared so that a second click cannot repeat a finished operation.
+  const clearAmount = () => setValues((current) => ({ ...current, amount: '' }))
+
   function handleChange(changes: Partial<MoneyFormValues>) {
     setValues({ ...values, ...changes })
     setProblem(null)
-    operation.startNewAttempt()
+    operation.reset()
   }
 
   function handleSubmit(event: FormEvent) {
@@ -34,10 +38,26 @@ export function MoneyOperationForm({ initialAccountId, renderAccountPreview }: M
       return
     }
 
-    // The amount is cleared so that a second click cannot repeat a completed operation.
-    operation.mutate(result.command, {
-      onSuccess: () => setValues((current) => ({ ...current, amount: '' })),
-    })
+    operation.send(result.command, clearAmount)
+  }
+
+  // An unresolved request takes the place of the form, so a second one cannot be started over it.
+  const { pending } = operation
+  if (pending && !operation.isPending) {
+    return (
+      <div className="stack">
+        <PendingOperationNotice
+          command={pending.command}
+          onRetry={() => operation.send(pending.command, clearAmount)}
+          onDiscard={() => {
+            clearAmount()
+            operation.discard()
+          }}
+          renderAccountPreview={renderAccountPreview}
+        />
+        <MoneyResult transaction={undefined} error={operation.error} />
+      </div>
+    )
   }
 
   const accountId = parseId(values.accountId)

@@ -6,7 +6,6 @@ import { paths } from '@/shared/paths'
 import { Alert } from '@/shared/ui/Alert'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
-import { canRetrySameRequest } from '../model/idempotencyKey'
 
 interface MoneyResultProps {
   transaction: Transaction | undefined
@@ -34,12 +33,6 @@ export function MoneyResult({ transaction, error }: MoneyResultProps) {
           Başarısız işlem kaydedildi:{' '}
           <Link to={paths.transaction(error.transactionId)}>{error.referenceNo}</Link>{' '}
           {error.referenceNo && <CopyButton value={error.referenceNo} label="Referans numarasını" />}
-        </p>
-      )}
-      {canRetrySameRequest(error) && (
-        <p className="muted">
-          Alanları değiştirmeden tekrar gönderirseniz işlem ikinci kez uygulanmaz. Sayfadan ayrılacaksanız
-          önce işlem geçmişini kontrol edin.
         </p>
       )}
     </div>
