@@ -19,6 +19,8 @@ public class AuthorizationTests : IntegrationTestBase
     [InlineData("GET", "/api/customers/1/accounts")]
     [InlineData("POST", "/api/customers/1/accounts")]
     [InlineData("GET", "/api/accounts/1")]
+    [InlineData("GET", "/api/accounts/1/transactions")]
+    [InlineData("GET", "/api/transactions/1")]
     [InlineData("PATCH", "/api/accounts/1/status")]
     [InlineData("POST", "/api/accounts/1/deposit")]
     [InlineData("POST", "/api/accounts/1/withdraw")]
@@ -61,6 +63,7 @@ public class AuthorizationTests : IntegrationTestBase
     {
         var customer = await CustomerApi.CreateAsync(Client, "ayse@example.com");
         var account = await AccountApi.CreateAsync(Client, customer.Id);
+        var deposit = await TransactionApi.DepositAsync(Client, account.Id, 10m);
         using var viewer = Factory.CreateApiClient(UserRole.Viewer);
 
         foreach (var url in new[]
@@ -68,7 +71,9 @@ public class AuthorizationTests : IntegrationTestBase
             "/api/customers",
             $"/api/customers/{customer.Id}",
             $"/api/customers/{customer.Id}/accounts",
-            $"/api/accounts/{account.Id}"
+            $"/api/accounts/{account.Id}",
+            $"/api/accounts/{account.Id}/transactions",
+            $"/api/transactions/{deposit.Id}"
         })
         {
             Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync(url, Ct)).StatusCode);
