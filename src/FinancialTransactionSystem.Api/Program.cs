@@ -8,6 +8,15 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.UseUtcTimestamp = true;
+        options.TimestampFormat = "O";
+    });
+}
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 builder.Services.AddLocalization();
