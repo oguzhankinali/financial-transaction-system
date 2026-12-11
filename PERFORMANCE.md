@@ -80,7 +80,7 @@ Rapor sorguları değiştirilmedi.
 | Hesap raporu, normal hesap | 0,46 ms | 725 | Kaynak ve hedef indeksleri (BitmapOr) |
 | Hesap raporu, yoğun hesap | 30,6 ms | 99.913 | BitmapOr + paralel gruplama |
 
-Süre, aralıktaki satır sayısıyla orantılıdır. 366 günlük sınır dönem özetinin en kötü durumunu belirler. Durum raporunda tarih verilmezse tüm tablo okunur.
+Süre, aralıktaki satır sayısıyla orantılıdır. 366 günlük sınır dönem özetinin zaman aralığını sınırlar; süre yine o aralıktaki işlem yoğunluğuna bağlıdır. Durum raporunda tarih verilmezse tüm tablo okunur.
 
 ## Ölçümleri tekrarlama
 
@@ -91,7 +91,7 @@ $env:POSTGRES_PORT = "55432"; $env:API_PORT = "18080"
 ```
 
 ```powershell
-docker compose -p fts-perf up -d --build
+docker compose -p fts-perf up -d --build db migrate api
 ```
 
 ```powershell
@@ -185,7 +185,7 @@ DB konteynerinin belleği test boyunca 260 MB'den 960 MB'ye çıktı (veri büy�
 
 ### Bağlantı havuzu sınırı: önce / sonra
 
-`compose.yaml` içindeki bağlantı dizesine `Maximum Pool Size=80` eklendi; PostgreSQL'in 100 bağlantısından 20'si migration ve yönetim için boşta kalır. 100 ve 200 kullanıcılık dağıtık yük kademeleri değişiklikten önce ve sonra, aynı oturumda, aynı koşullarda (her seferinde sıfırdan kurulan 1 milyon satırlık veritabanı, ikişer koşu) ölçüldü. Yük sürerken yaklaşık her 2 saniyede bir ayrı bir `psql` oturumu açılmaya çalışıldı.
+`compose.yaml` içindeki bağlantı dizesine `Maximum Pool Size=80` eklendi; bu, PostgreSQL'in 100 bağlantısı içinde yönetim ve diğer istemciler için bağlantı payı bırakır. 100 ve 200 kullanıcılık dağıtık yük kademeleri değişiklikten önce ve sonra, aynı oturumda, aynı koşullarda (her seferinde sıfırdan kurulan 1 milyon satırlık veritabanı, ikişer koşu) ölçüldü. Yük sürerken yaklaşık her 2 saniyede bir ayrı bir `psql` oturumu açılmaya çalışıldı.
 
 | Ölçüm (1. / 2. koşu) | 100 kullanıcı, önce (100) | 100 kullanıcı, sonra (80) | 200 kullanıcı, önce (100) | 200 kullanıcı, sonra (80) |
 |---|---|---|---|---|

@@ -11,7 +11,8 @@ docker compose up -d --build
 
 Sırasıyla veritabanı açılır, `migrate` servisi şemayı kurar ve kapanır, ardından API `http://127.0.0.1:8080` adresinde başlar. `operator` ve `viewer` kullanıcıları ilk açılışta `.env` içindeki parolalarla oluşturulur.
 
-- API'yi Visual Studio'dan çalıştıracaksanız yalnızca veritabanını başlatın: `docker compose up -d db`
+- API'yi Visual Studio'dan çalıştıracaksanız veritabanını başlatıp şemayı kurun: `docker compose up -d migrate`
+- Bu durumda `ConnectionStrings__Default` (örneğin `Host=localhost;Port=5432;Database=...;Username=...;Password=...`), `Jwt__SigningKey`, `Seed__OperatorPassword` ve `Seed__ViewerPassword` değerlerini siz vermelisiniz: ortam değişkeni olarak ya da API projesinde *Manage User Secrets* ile (anahtarlarda `__` yerine `:` yazılır). `.env` dosyasını yalnızca Docker Compose okur.
 - Swagger (`/swagger`) yalnızca `Development` ortamında açıktır (`API_ENVIRONMENT=Development`).
 - Kapsayıcı HTTP sunar ve portlar yalnızca `127.0.0.1` üzerinde yayınlanır. Gerçek bir dağıtımda TLS için ters vekil sunucu gerekir.
 
@@ -149,9 +150,20 @@ Hatalar: `400`, `401`, `403`, `404 AccountNotFound`, `409`, `422`.
 
 - **Tekrar güvenliği:** Aynı anahtar ve aynı istek tekrarlanırsa para ikinci kez hareket etmez; ilk sonuç (`201` veya `422`) aynen döner. Aynı anahtar farklı bir istekle kullanılırsa `409 IdempotencyKeyConflict` döner. Anahtarlar tüm sistemde ortaktır, her yeni işlem için yeni bir GUID kullanın.
 - `400` ve `404` ile reddedilen istekler kaydedilmez; anahtar yeniden kullanılabilir.
-- **Eşzamanlılık:** Hesap satırı kilitlenir. Kilit 3 saniyede alınamazsa `409 ConcurrencyConflict` döner; sunucu kendiliğinden tekrar denemez, istemci aynı anahtarla yeniden gönderebilir.
+- **Eşzamanlılık:** Hesap satırı kilitlenir. Her bir kilit bekleyişi için 3 saniye sınır uygulanır (isteğin toplam süresi için değil); sınır aşılırsa `409 ConcurrencyConflict` döner; sunucu kendiliğinden tekrar denemez, istemci aynı anahtarla yeniden gönderebilir.
 - Pasif hesap reddi (`AccountInactive`) transferde kaynağın mı hedefin mi pasif olduğunu belirtmez.
 - İşlemler tek istekte sonuçlanır; dışarıdan görülen durum yalnızca `Succeeded` veya `Failed` olur.
+
+### İstemci ne zaman tekrar denemeli?
+
+| Yanıt | Sunucuda ne oldu | İstemci davranışı |
+|---|---|---|
+| `201` | İşlem uygulandı ve kaydedildi | Tekrar gerekmez. Yeni işlem için yeni anahtar. |
+| `422` | Başarısız işlem kaydedildi | Aynı anahtar aynı `422` yanıtını döndürür. Koşul düzeldiyse yeni anahtar. |
+| `400` / `404` | Kayıt oluşmadı | İsteği düzeltip gönderin. |
+| `409 ConcurrencyConflict` | Kayıt oluşmadı | Kısa süre bekleyip **aynı anahtar ve gövdeyle** tekrar deneyin. |
+| `409 IdempotencyKeyConflict` | Anahtar başka bir istek için kayıtlı | Aynı anahtarla denemeyin. Önceki işlemi kontrol edin; yeni işlem için yeni anahtar. |
+| `500` / ağ hatası | Sonuç bilinmiyor | **Aynı anahtar ve gövdeyle** tekrar deneyin; yeni anahtar parayı iki kez hareket ettirebilir. |
 
 ## İşlem geçmişi
 
